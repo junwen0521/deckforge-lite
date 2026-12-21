@@ -7,8 +7,8 @@ Try the live browser demo right now (zero install, 100% offline-capable):
 
 ## What's Inside Lite
 - **Interactive Card Table**: Play cards, End Turn, Scry, and Mulligan with deterministic 64-bit `SplitMix64` shuffling.
-- **Exact Hypergeometric & Monte Carlo Analytics**: Inspect Turn-1 / Turn-3 draw odds (with Innate priority), Turn-1 brick rate, mana curve, and energy efficiency.
-- **Automatic Balance Auditor**: Spot infinite draw loops, cost bricks, Innate overflow, and high curse ratios.
+- **Exact Hypergeometric & Monte Carlo Analytics**: Inspect exact Turn-1 draw odds (with Innate priority), cumulative Turn-3 estimates, Turn-1 brick rate, mana curve, and energy efficiency.
+- **Automatic Balance Auditor**: Spot single-card infinite draw loops, cost bricks, Innate overflow, and high curse ratios.
 - **3 Built-In Presets**: Spire Ironclad Warrior, Silent Discard & Shiv Rogue, and Arcane Ethereal Mage.
 
 ## Upgrade to DeckForge Pro ($7.99 Gumroad / $9.99 Unity Asset Store)

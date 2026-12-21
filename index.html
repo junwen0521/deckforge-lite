@@ -277,7 +277,7 @@ tr:hover td { background: rgba(255,255,255,0.03); }
     </div>
 
     <div class="card-box">
-      <div class="section-label">Deck Rules &amp; Simulation</div>
+      <div class="section-label">Deck Rules & Simulation</div>
       <div class="grid-2">
         <label>Start Hand<input type="number" id="inpStartHand" min="1" max="15"></label>
         <label>Max Hand<input type="number" id="inpMaxHand" min="1" max="20"></label>
@@ -346,10 +346,10 @@ tr:hover td { background: rgba(255,255,255,0.03); }
   </aside>
 
   <main class="main">
-    <div class="lite-banner"><div><strong>DeckForge Lite Demo:</strong> 3 genre presets + full interactive card table + exact Hypergeometric &amp; Monte Carlo simulator. Upgrade to <strong>DeckForge Pro</strong> for all 6 presets, custom card editor, full JSON/CSV/C# export, and the Unity 2022.3 LTS+ / Unity 6 C# package.</div><a class="btn btn-amber" href="https://wuyoung.gumroad.com/l/deckforge-pro" target="_blank" rel="noopener">Get DeckForge Pro</a></div>
+    <div class="lite-banner"><div><strong>DeckForge Lite Demo:</strong> 3 genre presets + full interactive card table + exact Hypergeometric & Monte Carlo simulator. Upgrade to <strong>DeckForge Pro</strong> for all 6 presets, custom card editor, full JSON/CSV/C# export, and the Unity 2022.3 LTS+ / Unity 6 C# package.</div><a class="btn btn-amber" href="https://wuyoung.gumroad.com/l/deckforge-pro" target="_blank" rel="noopener">Get DeckForge Pro</a></div>
     <nav class="tabs" role="tablist">
       <button class="tab-btn active" data-tab="table">Interactive Card Table</button>
-      <button class="tab-btn" data-tab="odds">Draw Odds &amp; Monte Carlo</button>
+      <button class="tab-btn" data-tab="odds">Draw Odds & Monte Carlo</button>
       <button class="tab-btn" data-tab="auditor">Balance Auditor <span id="auditTabBadge" style="margin-left:4px;font-size:11px;"></span></button>
       <button class="tab-btn" data-tab="export">JSON / CSV / C# Export</button>
     </nav>
@@ -422,11 +422,11 @@ tr:hover td { background: rgba(255,255,255,0.03); }
 
       <div class="grid-2">
         <div class="card-box">
-          <h3>Mana Curve &amp; Exact Draw-Odds Chart</h3>
+          <h3>Mana Curve & Exact Draw-Odds Chart</h3>
           <div class="chart-wrap"><canvas id="oddsCanvas" width="760" height="230"></canvas></div>
         </div>
         <div class="card-box">
-          <h3>Consistency &amp; Energy Efficiency Gauges</h3>
+          <h3>Consistency & Energy Efficiency Gauges</h3>
           <div class="chart-wrap"><canvas id="gaugeCanvas" width="420" height="230"></canvas></div>
         </div>
       </div>
@@ -437,7 +437,7 @@ tr:hover td { background: rgba(255,255,255,0.03); }
           <table>
             <thead>
               <tr>
-                <th>Card</th><th>Copies</th><th>Exact T1 (&ge;1)</th><th>Exact T1 (&ge;2)</th><th>Exact T3 (&ge;1)</th><th>MC T1 Seen</th><th>MC T3 Seen</th>
+                <th>Card</th><th>Copies</th><th>Exact T1 (&ge;1)</th><th>Exact T1 (&ge;2)</th><th>Est. T3 (&ge;1)</th><th>MC T1 Seen</th><th>MC T3 Seen</th>
               </tr>
             </thead>
             <tbody id="oddsTableBody"></tbody>
@@ -448,7 +448,7 @@ tr:hover td { background: rgba(255,255,255,0.03); }
 
     <section class="tab-panel" id="panel-auditor">
       <div class="card-box">
-        <h3>Automatic Deck &amp; Balance Auditor</h3>
+        <h3>Automatic Deck & Balance Auditor</h3>
         <div id="auditSummary" style="margin-bottom:10px;font-size:13px;"></div>
         <div id="auditFindingsList" style="display:flex;flex-direction:column;gap:8px;"></div>
       </div>
@@ -456,7 +456,7 @@ tr:hover td { background: rgba(255,255,255,0.03); }
 
     <section class="tab-panel" id="panel-export">
       <div class="card-box">
-        <h3>Export Deck Configuration &amp; Unity C# Preset</h3>
+        <h3>Export Deck Configuration & Unity C# Preset</h3>
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;">
           <button class="btn btn-primary" data-exp-mode="json">JSON</button>
           <button class="btn" data-exp-mode="csv">CSV + Odds</button>
@@ -1447,10 +1447,10 @@ tr:hover td { background: rgba(255,255,255,0.03); }
 
   function escHtml(s) {
     return String(s ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
+      .replace(/&/g, '&')
+      .replace(/</g, '<')
+      .replace(/>/g, '>')
+      .replace(/"/g, '"');
   }
 
   function loadPreset(idx) {
@@ -1747,7 +1747,7 @@ tr:hover td { background: rgba(255,255,255,0.03); }
       const rx = leftW + 16;
       ctx.fillStyle = '#e2e8f0';
       ctx.font = 'bold 13px -apple-system, sans-serif';
-      ctx.fillText('Exact Draw Odds (T1 Cyan / T3 Emerald)', rx, 22);
+      ctx.fillText('Draw Odds (Exact T1 / Cumul. T3)', rx, 22);
 
       const topCards = (m.cardOdds || []).slice(0, 6);
       const rowH = Math.floor((H - 46) / Math.max(1, topCards.length));

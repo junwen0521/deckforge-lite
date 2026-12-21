@@ -1,0 +1,2062 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DeckForge Pro Lite — Free Interactive Deckbuilder & Draw-Odds Demo</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%230d1623'/><rect x='10' y='12' width='26' height='36' rx='5' fill='%2310b981' stroke='%230a1019' stroke-width='2'/><rect x='26' y='16' width='28' height='38' rx='5' fill='%23162232' stroke='%23f59e0b' stroke-width='3'/><circle cx='40' cy='35' r='8' fill='%23f59e0b'/></svg>">
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+:root {
+  --bg: #0a1019;
+  --panel: #111a26;
+  --panel-alt: #162232;
+  --felt: #0d2320;
+  --felt-border: #1d4d42;
+  --border: #243447;
+  --text: #e8f1f8;
+  --muted: #8ea4bc;
+  --accent: #10b981;
+  --accent-2: #06b6d4;
+  --amber: #f59e0b;
+  --crimson: #f43f5e;
+  --violet: #a855f7;
+  --radius: 10px;
+}
+html, body {
+  margin: 0; padding: 0; background: var(--bg); color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+  font-size: 14px; line-height: 1.45; overflow-x: hidden;
+}
+.topbar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 10px; padding: 10px 16px; background: #0c1420; border-bottom: 1px solid var(--border);
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand h1 { margin: 0; font-size: 17px; letter-spacing: 0.3px; }
+.badge {
+  display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px;
+  font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase;
+}
+.badge-pro { background: rgba(16,185,129,0.18); color: #34d399; border: 1px solid rgba(16,185,129,0.45); }
+.badge-lite { background: rgba(245,158,11,0.18); color: #fbbf24; border: 1px solid rgba(245,158,11,0.45); }
+.topbar-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+.layout {
+  display: grid; grid-template-columns: 310px minmax(0, 1fr);
+  min-height: calc(100vh - 54px);
+}
+.sidebar {
+  background: var(--panel); border-right: 1px solid var(--border);
+  padding: 14px; display: flex; flex-direction: column; gap: 12px;
+  min-width: 0; overflow-y: auto;
+}
+.sidebar input, .sidebar select, .sidebar textarea, .sidebar button {
+  min-width: 0; width: 100%; max-width: 100%;
+}
+.main {
+  padding: 14px 16px; display: flex; flex-direction: column; gap: 14px; min-width: 0;
+}
+
+.card-box {
+  background: var(--panel-alt); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 12px; min-width: 0;
+}
+.card-box h2, .card-box h3 { margin: 0 0 8px 0; font-size: 14px; color: #f1f5f9; }
+.section-label {
+  font-size: 11px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.6px; color: var(--muted); margin-bottom: 6px;
+}
+
+label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); min-width: 0; }
+input[type="text"], input[type="number"], select, textarea {
+  background: #0a111b; color: var(--text); border: 1px solid #2b3d54;
+  border-radius: 6px; padding: 6px 8px; font-size: 13px;
+}
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.row-check { flex-direction: row; align-items: center; gap: 6px; font-size: 12px; color: var(--text); }
+.row-check input { width: auto; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  background: #1b2a3d; color: var(--text); border: 1px solid #304561;
+  border-radius: 7px; padding: 7px 12px; font-size: 12px; font-weight: 600;
+  cursor: pointer; transition: background 0.15s, border-color 0.15s; text-decoration: none;
+  white-space: nowrap;
+}
+.btn:hover:not(:disabled) { background: #243852; border-color: #4b6a91; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn-primary { background: #0f766e; border-color: #14b8a6; color: #fff; }
+.btn-primary:hover:not(:disabled) { background: #0d9488; }
+.btn-amber { background: #92400e; border-color: #f59e0b; color: #fef3c7; }
+.btn-amber:hover:not(:disabled) { background: #b45309; }
+.btn-danger { background: #7f1d1d; border-color: #f43f5e; color: #ffe4e6; }
+
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+.tab-btn {
+  background: transparent; color: var(--muted); border: 1px solid transparent;
+  border-radius: 7px; padding: 6px 12px; font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.tab-btn.active { background: rgba(16,185,129,0.16); color: #34d399; border-color: rgba(16,185,129,0.45); }
+.tab-panel { display: none; flex-direction: column; gap: 14px; min-width: 0; }
+.tab-panel.active { display: flex; }
+
+.felt-table {
+  background: radial-gradient(ellipse at center, #133830 0%, #0b201d 70%, #081615 100%);
+  border: 2px solid var(--felt-border); border-radius: 14px; padding: 14px;
+  box-shadow: inset 0 0 40px rgba(0,0,0,0.55); display: flex; flex-direction: column; gap: 12px;
+}
+.table-hud {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+}
+.energy-orb {
+  width: 56px; height: 56px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fde68a, #f59e0b 55%, #92400e 100%);
+  border: 2px solid #fef3c7; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  color: #1c1917; font-weight: 800; box-shadow: 0 0 18px rgba(245,158,11,0.45); flex-shrink: 0;
+}
+.energy-orb .val { font-size: 20px; line-height: 1; }
+.energy-orb .lbl { font-size: 9px; text-transform: uppercase; letter-spacing: 0.4px; }
+
+.hud-stats { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.stat-pill {
+  background: rgba(10,16,25,0.75); border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 8px; padding: 6px 10px; display: flex; flex-direction: column; min-width: 72px;
+}
+.stat-pill .k { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+.stat-pill .v { font-size: 16px; font-weight: 700; }
+.stat-dmg .v { color: #fb7185; }
+.stat-blk .v { color: #38bdf8; }
+.stat-turn .v { color: #34d399; }
+
+.hand-zone {
+  display: flex; flex-wrap: wrap; gap: 10px; min-height: 175px;
+  align-items: stretch; justify-content: flex-start; padding: 4px 0;
+}
+.game-card {
+  width: 146px; background: #131c2b; border: 2px solid #334155; border-radius: 10px;
+  padding: 9px; display: flex; flex-direction: column; gap: 6px; position: relative;
+  cursor: pointer; transition: transform 0.14s, box-shadow 0.14s, border-color 0.14s;
+  user-select: none;
+}
+.game-card.playable:hover { transform: translateY(-6px); box-shadow: 0 10px 22px rgba(16,185,129,0.28); border-color: #34d399; }
+.game-card.unplayable { opacity: 0.52; cursor: not-allowed; filter: grayscale(0.35); }
+.game-card.selected-mulligan { border-color: #fbbf24 !important; box-shadow: 0 0 0 2px rgba(251,191,36,0.45); transform: translateY(-4px); }
+.game-card.type-Attack { border-top: 4px solid var(--crimson); }
+.game-card.type-Skill { border-top: 4px solid var(--accent-2); }
+.game-card.type-Power { border-top: 4px solid var(--violet); }
+.game-card.type-Curse, .game-card.type-Status { border-top: 4px solid #64748b; }
+
+.card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
+.card-cost {
+  width: 26px; height: 26px; border-radius: 50%; background: #f59e0b; color: #111827;
+  font-weight: 800; font-size: 13px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.card-cost.cost-x { background: #a855f7; color: #fff; }
+.card-cost.cost-unp { background: #475569; color: #e2e8f0; font-size: 11px; }
+.card-title { font-weight: 700; font-size: 13px; color: #f8fafc; line-height: 1.2; }
+.card-type-lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+.card-effects { font-size: 11.5px; color: #cbd5e1; display: flex; flex-direction: column; gap: 2px; flex: 1; }
+.kw-row { display: flex; flex-wrap: wrap; gap: 3px; margin-top: auto; }
+.kw-tag {
+  font-size: 9px; font-weight: 700; padding: 1px 5px; border-radius: 4px;
+  background: rgba(6,182,212,0.18); color: #67e8f9; border: 1px solid rgba(6,182,212,0.35);
+}
+.kw-tag.kw-ethereal { background: rgba(168,85,247,0.2); color: #d8b4fe; border-color: rgba(168,85,247,0.4); }
+.kw-tag.kw-exhaust { background: rgba(244,63,94,0.2); color: #fda4af; border-color: rgba(244,63,94,0.4); }
+.kw-tag.kw-retain { background: rgba(245,158,11,0.2); color: #fcd34d; border-color: rgba(245,158,11,0.4); }
+.kw-tag.kw-innate { background: rgba(16,185,129,0.2); color: #6ee7b7; border-color: rgba(16,185,129,0.4); }
+
+.pile-bar {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+  border-top: 1px solid rgba(255,255,255,0.1); padding-top: 10px;
+}
+.pile-counters { display: flex; flex-wrap: wrap; gap: 8px; }
+.pile-chip {
+  background: rgba(10,16,25,0.8); border: 1px solid #2b4257; border-radius: 6px;
+  padding: 4px 9px; font-size: 12px; color: #cbd5e1;
+}
+.pile-chip strong { color: #fff; }
+.table-controls { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; }
+.kpi-card {
+  background: #0d1623; border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px;
+}
+.kpi-card .k { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+.kpi-card .v { font-size: 21px; font-weight: 800; margin-top: 2px; color: #f8fafc; }
+.kpi-card .sub { font-size: 11px; color: #64748b; }
+
+.chart-wrap { width: 100%; overflow: hidden; border-radius: 8px; background: #0a111b; border: 1px solid var(--border); padding: 8px; }
+canvas { display: block; width: 100%; height: auto; }
+
+.table-scroll { width: 100%; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid #1e2d40; white-space: nowrap; }
+th { color: var(--muted); font-size: 11px; text-transform: uppercase; background: #0d1623; }
+tr:hover td { background: rgba(255,255,255,0.03); }
+
+.audit-item {
+  border-radius: 8px; padding: 10px 12px; border: 1px solid var(--border);
+  display: flex; gap: 10px; align-items: flex-start; background: #0d1623;
+}
+.audit-item.sev-Error { border-left: 4px solid var(--crimson); background: rgba(244,63,94,0.08); }
+.audit-item.sev-Warning { border-left: 4px solid var(--amber); background: rgba(245,158,11,0.08); }
+.audit-item.sev-Info { border-left: 4px solid var(--accent-2); }
+.audit-code { font-family: monospace; font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 4px; background: rgba(0,0,0,0.35); }
+
+.log-box {
+  max-height: 150px; overflow-y: auto; background: #080e17; border: 1px solid var(--border);
+  border-radius: 8px; padding: 8px 10px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px; color: #94a3b8;
+}
+.code-area {
+  width: 100%; min-height: 280px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px; background: #080e17; color: #a7f3d0; border: 1px solid var(--border);
+  border-radius: 8px; padding: 10px; resize: vertical;
+}
+.deck-list-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding: 6px 8px; background: #0c1420; border: 1px solid #1e2d40; border-radius: 6px; font-size: 12px;
+}
+.deck-list-item button { width: auto; padding: 3px 7px; font-size: 11px; }
+
+.scry-drawer {
+  background: #0d1a26; border: 1px solid #06b6d4; border-radius: 10px; padding: 10px;
+  display: none; flex-direction: column; gap: 8px;
+}
+.scry-drawer.open { display: flex; }
+
+.lite-banner {
+  background: linear-gradient(90deg, rgba(245,158,11,0.16), rgba(16,185,129,0.14));
+  border: 1px solid rgba(245,158,11,0.4); border-radius: 9px; padding: 10px 14px;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+}
+
+@media (max-width: 860px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .sidebar { border-right: none; border-bottom: 1px solid var(--border); }
+}
+@media (max-width: 480px) {
+  .topbar { padding: 8px 10px; }
+  .main { padding: 10px; }
+  .game-card { width: calc(50% - 5px); min-width: 130px; }
+  .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true">
+      <rect width="64" height="64" rx="14" fill="#0d1623"/>
+      <rect x="10" y="12" width="26" height="36" rx="5" fill="#10b981"/>
+      <rect x="26" y="16" width="28" height="38" rx="5" fill="#162232" stroke="#f59e0b" stroke-width="3"/>
+      <circle cx="40" cy="35" r="8" fill="#f59e0b"/>
+    </svg>
+    <h1>DeckForge Pro</h1>
+    <span class="badge badge-lite">LITE DEMO</span>
+  </div>
+  <div class="topbar-actions">
+    <a class="btn btn-amber" id="liteUpgradeTop" href="https://wuyoung.gumroad.com/l/deckforge-pro" target="_blank" rel="noopener">Unlock Pro ($7.99)</a>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="card-box">
+      <div class="section-label">Genre Preset</div>
+      <select id="selPreset"></select>
+      <div style="margin-top:8px;">
+        <label>Deck Name<input type="text" id="inpDeckName"></label>
+      </div>
+    </div>
+
+    <div class="card-box">
+      <div class="section-label">Deck Rules &amp; Simulation</div>
+      <div class="grid-2">
+        <label>Start Hand<input type="number" id="inpStartHand" min="1" max="15"></label>
+        <label>Max Hand<input type="number" id="inpMaxHand" min="1" max="20"></label>
+        <label>Base Energy<input type="number" id="inpBaseEnergy" min="0" max="20"></label>
+        <label>RNG Seed<input type="number" id="inpSeed" min="0"></label>
+      </div>
+      <div class="grid-2" style="margin-top:8px;">
+        <label>MC Trials<input type="number" id="inpTrials" min="50" max="5000" step="50"></label>
+        <label>Overdraw
+          <select id="inpOverdraw">
+            <option value="DiscardExcess">DiscardExcess</option>
+            <option value="BurnExcess">BurnExcess</option>
+            <option value="BlockDraw">BlockDraw</option>
+          </select>
+        </label>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:5px;margin-top:8px;">
+        <label class="row-check"><input type="checkbox" id="inpCarryEnergy"> Carry Over Energy</label>
+        <label class="row-check"><input type="checkbox" id="inpMulligan"> Allow Turn-1 Mulligan</label>
+        <label class="row-check"><input type="checkbox" id="inpReshuffle"> Reshuffle Discard On Empty</label>
+      </div>
+    </div>
+
+    <div class="card-box" id="edCardBox" style="display:none;">
+      <div class="section-label">Edit Card Definition</div>
+      <div class="grid-2">
+        <label>ID<input type="text" id="edId"></label>
+        <label>Name<input type="text" id="edName"></label>
+        <label>Type
+          <select id="edType">
+            <option>Attack</option><option>Skill</option><option>Power</option><option>Curse</option><option>Status</option>
+          </select>
+        </label>
+        <label>Cost (-1=X,-2=Unp)<input type="number" id="edCost" min="-2" max="10"></label>
+        <label>Copies<input type="number" id="edCopies" min="0" max="20"></label>
+        <label>Damage<input type="number" id="edDmg" min="0" max="999"></label>
+        <label>Block<input type="number" id="edBlk" min="0" max="999"></label>
+        <label>Draw<input type="number" id="edDraw" min="0" max="10"></label>
+        <label>Discard<input type="number" id="edDisc" min="0" max="10"></label>
+        <label>Energy Gain<input type="number" id="edEGain" min="-5" max="10"></label>
+      </div>
+      <div style="margin-top:6px;">
+        <label>Spawn Token Card ID<input type="text" id="edToken" placeholder="optional card id"></label>
+      </div>
+      <div class="grid-2" style="margin-top:8px;">
+        <label class="row-check"><input type="checkbox" id="edKwInnate"> Innate</label>
+        <label class="row-check"><input type="checkbox" id="edKwRetain"> Retain</label>
+        <label class="row-check"><input type="checkbox" id="edKwEthereal"> Ethereal</label>
+        <label class="row-check"><input type="checkbox" id="edKwExhaust"> Exhaust</label>
+        <label class="row-check"><input type="checkbox" id="edKwUnplayable"> Unplayable</label>
+      </div>
+      <div class="grid-2" style="margin-top:10px;">
+        <button class="btn btn-primary" id="btnSaveCard">Save Card</button>
+        <button class="btn" id="btnCancelCard">Cancel</button>
+      </div>
+    </div>
+
+    <div class="card-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <div class="section-label" style="margin:0;">Deck Roster</div>
+        <span id="deckCountLbl" style="font-size:11px;color:var(--muted);"></span>
+      </div>
+      <div id="cardRosterList" style="display:flex;flex-direction:column;gap:5px;max-height:260px;overflow-y:auto;"></div>
+      <div style="margin-top:8px;"><a class="btn btn-amber" href="https://wuyoung.gumroad.com/l/deckforge-pro" target="_blank" rel="noopener">Custom Card Editor (Pro)</a></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="lite-banner"><div><strong>DeckForge Lite Demo:</strong> 3 genre presets + full interactive card table + exact Hypergeometric &amp; Monte Carlo simulator. Upgrade to <strong>DeckForge Pro</strong> for all 6 presets, custom card editor, full JSON/CSV/C# export, and the Unity 2022.3 LTS+ / Unity 6 C# package.</div><a class="btn btn-amber" href="https://wuyoung.gumroad.com/l/deckforge-pro" target="_blank" rel="noopener">Get DeckForge Pro</a></div>
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="table">Interactive Card Table</button>
+      <button class="tab-btn" data-tab="odds">Draw Odds &amp; Monte Carlo</button>
+      <button class="tab-btn" data-tab="auditor">Balance Auditor <span id="auditTabBadge" style="margin-left:4px;font-size:11px;"></span></button>
+      <button class="tab-btn" data-tab="export">JSON / CSV / C# Export</button>
+    </nav>
+
+    <section class="tab-panel active" id="panel-table">
+      <div class="felt-table">
+        <div class="table-hud">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <div class="energy-orb">
+              <span class="val" id="hudEnergy">3</span>
+              <span class="lbl">Energy</span>
+            </div>
+            <div class="hud-stats">
+              <div class="stat-pill stat-turn"><span class="k">Turn</span><span class="v" id="hudTurn">1</span></div>
+              <div class="stat-pill stat-dmg"><span class="k">Damage</span><span class="v" id="hudDmg">0</span></div>
+              <div class="stat-pill stat-blk"><span class="k">Block</span><span class="v" id="hudBlk">0</span></div>
+              <div class="stat-pill"><span class="k">Played</span><span class="v" id="hudPlayed">0</span></div>
+            </div>
+          </div>
+          <div class="table-controls">
+            <button class="btn" id="btnScry">Scry 3</button>
+            <button class="btn btn-amber" id="btnMulligan">Mulligan</button>
+            <button class="btn btn-primary" id="btnEndTurn">End Turn &rarr;</button>
+            <button class="btn" id="btnResetSeed">Reset Seed</button>
+            <button class="btn" id="btnNextSeed">Next Seed</button>
+          </div>
+        </div>
+
+        <div class="scry-drawer" id="scryDrawer">
+          <div style="font-size:12px;color:#67e8f9;font-weight:700;">Scry Top 3 of Draw Pile — click cards to mark for Discard:</div>
+          <div id="scryCards" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-primary" id="btnConfirmScry">Confirm Scry</button>
+            <button class="btn" id="btnCancelScry">Cancel</button>
+          </div>
+        </div>
+
+        <div style="font-size:12px;color:#a7f3d0;">Click any playable card in your hand to play it immediately:</div>
+        <div class="hand-zone" id="handZone"></div>
+
+        <div class="pile-bar">
+          <div class="pile-counters">
+            <span class="pile-chip">Draw: <strong id="pileDraw">0</strong></span>
+            <span class="pile-chip">Hand: <strong id="pileHand">0</strong></span>
+            <span class="pile-chip">Discard: <strong id="pileDiscard">0</strong></span>
+            <span class="pile-chip">Exhaust: <strong id="pileExhaust">0</strong></span>
+            <span class="pile-chip">Powers: <strong id="pilePowers">0</strong></span>
+            <span class="pile-chip">Reshuffles: <strong id="pileReshuffles">0</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-box">
+        <div class="section-label">Deterministic Action Log</div>
+        <div class="log-box" id="actionLogBox"></div>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="panel-odds">
+      <div class="kpi-grid">
+        <div class="kpi-card"><div class="k">Deck Size</div><div class="v" id="kpiDeckSize">0</div><div class="sub">Total copies</div></div>
+        <div class="kpi-card"><div class="k">Turn-1 Brick Rate</div><div class="v" id="kpiBrickRate">0%</div><div class="sub">0 playable hands</div></div>
+        <div class="kpi-card"><div class="k">Playable T1</div><div class="v" id="kpiPlayableT1">0</div><div class="sub">Avg cards playable</div></div>
+        <div class="kpi-card"><div class="k">Energy Spent</div><div class="v" id="kpiEnergySpent">0</div><div class="sub">Avg per turn</div></div>
+        <div class="kpi-card"><div class="k">Energy Wasted</div><div class="v" id="kpiEnergyWasted">0</div><div class="sub">Avg unspent/turn</div></div>
+        <div class="kpi-card"><div class="k">Avg Damage</div><div class="v" id="kpiAvgDmg">0</div><div class="sub">Per simulated turn</div></div>
+        <div class="kpi-card"><div class="k">Avg Block</div><div class="v" id="kpiAvgBlk">0</div><div class="sub">Per simulated turn</div></div>
+        <div class="kpi-card"><div class="k">Reshuffles</div><div class="v" id="kpiReshuffles">0</div><div class="sub">Avg per 3-turn trial</div></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card-box">
+          <h3>Mana Curve &amp; Exact Draw-Odds Chart</h3>
+          <div class="chart-wrap"><canvas id="oddsCanvas" width="760" height="230"></canvas></div>
+        </div>
+        <div class="card-box">
+          <h3>Consistency &amp; Energy Efficiency Gauges</h3>
+          <div class="chart-wrap"><canvas id="gaugeCanvas" width="420" height="230"></canvas></div>
+        </div>
+      </div>
+
+      <div class="card-box">
+        <h3>Per-Card Exact Hypergeometric vs Monte Carlo Odds</h3>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Card</th><th>Copies</th><th>Exact T1 (&ge;1)</th><th>Exact T1 (&ge;2)</th><th>Exact T3 (&ge;1)</th><th>MC T1 Seen</th><th>MC T3 Seen</th>
+              </tr>
+            </thead>
+            <tbody id="oddsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="panel-auditor">
+      <div class="card-box">
+        <h3>Automatic Deck &amp; Balance Auditor</h3>
+        <div id="auditSummary" style="margin-bottom:10px;font-size:13px;"></div>
+        <div id="auditFindingsList" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="panel-export">
+      <div class="card-box">
+        <h3>Export Deck Configuration &amp; Unity C# Preset</h3>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;">
+          <button class="btn btn-primary" data-exp-mode="json">JSON</button>
+          <button class="btn" data-exp-mode="csv">CSV + Odds</button>
+          <button class="btn" data-exp-mode="csharp">Unity C# Snippet</button>
+          <div style="flex:1;"></div>
+          <a class="btn btn-amber" id="liteUpgradeExport" href="https://wuyoung.gumroad.com/l/deckforge-pro" target="_blank" rel="noopener">Unlock Full JSON / CSV / Unity C# Export ($7.99)</a>
+        </div>
+        <textarea class="code-area" id="exportArea" readonly></textarea>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>window.DECKFORGE_LITE = true;</script>
+<script>
+/* DeckForge Pro v1.0 - Deterministic JS Engine (Bit-Exact C# Parity) */
+(function (globalScope) {
+  'use strict';
+
+  const U64_MASK = 0xFFFFFFFFFFFFFFFFn;
+  const SM_INC = 0x9E3779B97F4A7C15n;
+  const SM_M1 = 0xBF58476D1CE4E5B9n;
+  const SM_M2 = 0x94D049BB133111EBn;
+
+  const CardKeywords = Object.freeze({
+    None: 0,
+    Innate: 1,
+    Retain: 2,
+    Ethereal: 4,
+    Exhaust: 8,
+    Unplayable: 16
+  });
+
+  function roundHalfAway(val, decimals) {
+    const factor = Math.pow(10, decimals);
+    const scaled = val * factor;
+    const rounded = scaled >= 0 ? Math.floor(scaled + 0.5 + 1e-12) : Math.ceil(scaled - 0.5 - 1e-12);
+    return rounded / factor;
+  }
+
+  class DeckRng {
+    constructor(seed) {
+      this._state = BigInt(seed) & U64_MASK;
+    }
+
+    nextUInt64() {
+      this._state = (this._state + SM_INC) & U64_MASK;
+      let z = this._state;
+      z = ((z ^ (z >> 30n)) * SM_M1) & U64_MASK;
+      z = ((z ^ (z >> 27n)) * SM_M2) & U64_MASK;
+      return (z ^ (z >> 31n)) & U64_MASK;
+    }
+
+    nextInt(maxExclusive) {
+      if (maxExclusive <= 1) return 0;
+      return Number(this.nextUInt64() % BigInt(maxExclusive));
+    }
+
+    nextDouble() {
+      return Number(this.nextUInt64() >> 11n) * (1.0 / 9007199254740992.0);
+    }
+
+    shuffle(list) {
+      if (!list || list.length <= 1) return;
+      for (let i = list.length - 1; i > 0; i--) {
+        const j = this.nextInt(i + 1);
+        const tmp = list[i];
+        list[i] = list[j];
+        list[j] = tmp;
+      }
+    }
+  }
+
+  function cloneCard(c) {
+    return {
+      id: c.id || '',
+      name: c.name || '',
+      cardType: c.cardType || 'Attack',
+      cost: Number(c.cost ?? 1),
+      copiesInDeck: Number(c.copiesInDeck ?? 1),
+      keywords: Number(c.keywords ?? 0),
+      drawOnPlay: Number(c.drawOnPlay ?? 0),
+      discardOnPlay: Number(c.discardOnPlay ?? 0),
+      energyGainOnPlay: Number(c.energyGainOnPlay ?? 0),
+      damage: Number(c.damage ?? 0),
+      block: Number(c.block ?? 0),
+      spawnTokenCardId: c.spawnTokenCardId || '',
+      spawnTargetPile: c.spawnTargetPile || 'Hand',
+      tags: Array.isArray(c.tags) ? c.tags.slice() : []
+    };
+  }
+
+  function cloneRules(r) {
+    const src = r || {};
+    return {
+      startingHandSize: Number(src.startingHandSize ?? 5),
+      maxHandSize: Number(src.maxHandSize ?? 10),
+      baseEnergyPerTurn: Number(src.baseEnergyPerTurn ?? 3),
+      carryOverEnergy: Boolean(src.carryOverEnergy ?? false),
+      overdrawPolicy: src.overdrawPolicy || 'DiscardExcess',
+      mulliganAllowed: src.mulliganAllowed !== undefined ? Boolean(src.mulliganAllowed) : true,
+      reshuffleDiscardOnEmpty: src.reshuffleDiscardOnEmpty !== undefined ? Boolean(src.reshuffleDiscardOnEmpty) : true
+    };
+  }
+
+  function isXCost(c) { return c.cost === -1; }
+  function isUnplayable(c) { return c.cost === -2 || (c.keywords & CardKeywords.Unplayable) !== 0; }
+  function hasKeyword(c, flag) { return (c.keywords & flag) !== 0; }
+
+  function mkCard(id, name, cardType, cost, copiesInDeck, keywords, drawOnPlay, discardOnPlay, energyGainOnPlay, damage, block, spawnTokenCardId, spawnTargetPile, tags) {
+    return {
+      id, name, cardType, cost, copiesInDeck,
+      keywords: keywords || 0,
+      drawOnPlay: drawOnPlay || 0,
+      discardOnPlay: discardOnPlay || 0,
+      energyGainOnPlay: energyGainOnPlay || 0,
+      damage: damage || 0,
+      block: block || 0,
+      spawnTokenCardId: spawnTokenCardId || '',
+      spawnTargetPile: spawnTargetPile || 'Hand',
+      tags: tags || []
+    };
+  }
+
+  const PRESETS = [
+    {
+      name: 'Spire Ironclad Warrior',
+      description: 'Classic roguelike starter deck with Strike/Defend core, Pommel Strike draw, Offering exhaust+energy, and X-Cost Whirlwind.',
+      rules: { startingHandSize: 5, maxHandSize: 10, baseEnergyPerTurn: 3, carryOverEnergy: false, overdrawPolicy: 'DiscardExcess', mulliganAllowed: true, reshuffleDiscardOnEmpty: true },
+      cards: [
+        mkCard('strike', 'Strike', 'Attack', 1, 5, 0, 0, 0, 0, 6, 0, '', 'Hand', ['starter', 'melee']),
+        mkCard('defend', 'Defend', 'Skill', 1, 4, 0, 0, 0, 0, 0, 5, '', 'Hand', ['starter', 'block']),
+        mkCard('bash', 'Bash', 'Attack', 2, 1, 0, 0, 0, 0, 8, 0, '', 'Hand', ['vulnerable', 'melee']),
+        mkCard('pommel_strike', 'Pommel Strike', 'Attack', 1, 2, 0, 1, 0, 0, 9, 0, '', 'Hand', ['draw', 'melee']),
+        mkCard('offering', 'Offering', 'Skill', 0, 1, CardKeywords.Exhaust, 3, 0, 2, 0, 0, '', 'Hand', ['exhaust', 'burst']),
+        mkCard('whirlwind', 'Whirlwind', 'Attack', -1, 1, 0, 0, 0, 0, 8, 0, '', 'Hand', ['aoe', 'xcost']),
+        mkCard('inflame', 'Inflame', 'Power', 1, 1, 0, 0, 0, 0, 0, 0, '', 'Hand', ['scaling', 'buff'])
+      ]
+    },
+    {
+      name: 'Silent Discard & Shiv Rogue',
+      description: 'Fast tempo rogue with Innate Backstab, Acrobatics draw+discard, Blade Dance spawning Exhaust Shiv tokens, and Adrenaline burst.',
+      rules: { startingHandSize: 5, maxHandSize: 10, baseEnergyPerTurn: 3, carryOverEnergy: false, overdrawPolicy: 'DiscardExcess', mulliganAllowed: true, reshuffleDiscardOnEmpty: true },
+      cards: [
+        mkCard('backstab', 'Backstab', 'Attack', 0, 2, CardKeywords.Innate | CardKeywords.Exhaust, 0, 0, 0, 11, 0, '', 'Hand', ['opener', 'shiv']),
+        mkCard('acrobatics', 'Acrobatics', 'Skill', 1, 3, 0, 3, 1, 0, 0, 0, '', 'Hand', ['draw', 'discard']),
+        mkCard('blade_dance', 'Blade Dance', 'Skill', 1, 2, 0, 0, 0, 0, 0, 0, 'shiv_token', 'Hand', ['token', 'shiv']),
+        mkCard('shiv_token', 'Shiv', 'Attack', 0, 0, CardKeywords.Exhaust, 0, 0, 0, 4, 0, '', 'Hand', ['token', 'shiv']),
+        mkCard('adrenaline', 'Adrenaline', 'Skill', 0, 1, CardKeywords.Exhaust, 2, 0, 1, 0, 0, '', 'Hand', ['burst', 'energy']),
+        mkCard('survivor', 'Survivor', 'Skill', 1, 3, 0, 0, 1, 0, 0, 8, '', 'Hand', ['block', 'discard']),
+        mkCard('quick_slash', 'Quick Slash', 'Attack', 1, 3, 0, 1, 0, 0, 8, 0, '', 'Hand', ['draw', 'tempo'])
+      ]
+    },
+    {
+      name: 'Arcane Ethereal Mage',
+      description: 'Spellcaster featuring Ethereal Apparition & Echo Form, Retain Aegis Ward, Mana Surge ramp, and heavy Fireball finishers.',
+      rules: { startingHandSize: 5, maxHandSize: 10, baseEnergyPerTurn: 3, carryOverEnergy: false, overdrawPolicy: 'BurnExcess', mulliganAllowed: true, reshuffleDiscardOnEmpty: true },
+      cards: [
+        mkCard('apparition', 'Apparition', 'Skill', 1, 2, CardKeywords.Ethereal | CardKeywords.Exhaust, 0, 0, 0, 0, 15, '', 'Hand', ['ethereal', 'defense']),
+        mkCard('echo_form', 'Echo Form', 'Power', 3, 1, CardKeywords.Ethereal, 0, 0, 0, 0, 0, '', 'Hand', ['ethereal', 'scaling']),
+        mkCard('mana_surge', 'Mana Surge', 'Skill', 0, 2, CardKeywords.Exhaust, 1, 0, 2, 0, 0, '', 'Hand', ['mana', 'ramp']),
+        mkCard('retain_shield', 'Aegis Ward', 'Skill', 1, 3, CardKeywords.Retain, 0, 0, 0, 0, 7, '', 'Hand', ['retain', 'block']),
+        mkCard('fireball', 'Fireball', 'Attack', 2, 3, 0, 0, 0, 0, 16, 0, '', 'Hand', ['fire', 'burst']),
+        mkCard('arcane_bolt', 'Arcane Bolt', 'Attack', 1, 3, 0, 1, 0, 0, 7, 0, '', 'Hand', ['cantrip', 'arcane'])
+      ]
+    },
+    {
+      name: 'CCG Aggro Tempo Curve',
+      description: 'Low-cost 1-3 mana aggro curve engineered for zero Turn-1 bricks, smooth mulligans, and high energy efficiency.',
+      rules: { startingHandSize: 5, maxHandSize: 9, baseEnergyPerTurn: 3, carryOverEnergy: false, overdrawPolicy: 'BlockDraw', mulliganAllowed: true, reshuffleDiscardOnEmpty: true },
+      cards: [
+        mkCard('spark_jab', 'Spark Jab', 'Attack', 1, 6, 0, 0, 0, 0, 5, 0, '', 'Hand', ['aggro', '1drop']),
+        mkCard('scout_strike', 'Scout Strike', 'Attack', 1, 4, 0, 1, 0, 0, 4, 0, '', 'Hand', ['aggro', 'draw']),
+        mkCard('rush_blade', 'Rush Blade', 'Attack', 2, 4, 0, 0, 0, 0, 10, 0, '', 'Hand', ['aggro', '2drop']),
+        mkCard('parry_stance', 'Parry Stance', 'Skill', 1, 3, CardKeywords.Retain, 0, 0, 0, 0, 6, '', 'Hand', ['tempo', 'block']),
+        mkCard('finisher_nova', 'Finisher Nova', 'Attack', 3, 2, 0, 0, 0, 0, 18, 0, '', 'Hand', ['finisher', '3drop']),
+        mkCard('battle_cry', 'Battle Cry', 'Skill', 0, 1, CardKeywords.Innate | CardKeywords.Exhaust, 1, 0, 1, 0, 0, '', 'Hand', ['opener', 'tempo'])
+      ]
+    },
+    {
+      name: 'Minimalist Thin-Deck Engine',
+      description: 'Tight 8-card cycle showcasing fast reshuffles, Scry setup, X-cost scaling, and consistent Turn-1 key-card draws.',
+      rules: { startingHandSize: 5, maxHandSize: 8, baseEnergyPerTurn: 3, carryOverEnergy: true, overdrawPolicy: 'DiscardExcess', mulliganAllowed: true, reshuffleDiscardOnEmpty: true },
+      cards: [
+        mkCard('keen_eye', 'Keen Eye', 'Skill', 1, 2, 0, 2, 0, 0, 0, 4, '', 'Hand', ['scry', 'draw']),
+        mkCard('razor_edge', 'Razor Edge', 'Attack', 1, 2, 0, 0, 0, 0, 9, 0, '', 'Hand', ['core', 'damage']),
+        mkCard('iron_wall', 'Iron Wall', 'Skill', 1, 2, CardKeywords.Retain, 0, 0, 0, 0, 8, '', 'Hand', ['core', 'block']),
+        mkCard('focus_surge', 'Focus Surge', 'Skill', 0, 1, CardKeywords.Exhaust, 1, 0, 1, 0, 0, '', 'Hand', ['ramp']),
+        mkCard('omni_burst', 'Omni Burst', 'Attack', -1, 1, 0, 0, 0, 0, 7, 5, '', 'Hand', ['xcost', 'finisher'])
+      ]
+    },
+    {
+      name: 'Combo Loop Stress Test',
+      description: 'Intentional balance anti-patterns (0-cost infinite draw loop, Innate overflow, cost > energy brick, high curses) to showcase DeckAuditor.',
+      rules: { startingHandSize: 5, maxHandSize: 10, baseEnergyPerTurn: 3, carryOverEnergy: false, overdrawPolicy: 'DiscardExcess', mulliganAllowed: true, reshuffleDiscardOnEmpty: true },
+      cards: [
+        mkCard('infinite_cantrip', 'Infinite Cantrip', 'Skill', 0, 2, 0, 2, 0, 0, 2, 0, '', 'Hand', ['loop', 'broken']),
+        mkCard('innate_rush', 'Innate Rush', 'Attack', 1, 6, CardKeywords.Innate, 0, 0, 0, 6, 0, '', 'Hand', ['innate', 'overflow']),
+        mkCard('mega_meteor', 'Mega Meteor', 'Attack', 5, 1, 0, 0, 0, 0, 35, 0, '', 'Hand', ['brick', 'heavy']),
+        mkCard('heavy_curse', 'Lead Curse', 'Curse', -2, 6, CardKeywords.Unplayable, 0, 0, 0, 0, 0, '', 'Hand', ['curse', 'brick'])
+      ]
+    }
+  ];
+
+  function getPreset(index) {
+    const p = PRESETS[index] || PRESETS[0];
+    return {
+      name: p.name,
+      description: p.description,
+      rules: cloneRules(p.rules),
+      cards: p.cards.map(cloneCard)
+    };
+  }
+
+  class DeckRunner {
+    constructor(cards, rules) {
+      this.rules = cloneRules(rules);
+      this.cardDefinitions = (cards || []).map(cloneCard);
+      this._lookup = new Map();
+      for (const c of this.cardDefinitions) {
+        if (c.id && !this._lookup.has(c.id.toLowerCase())) {
+          this._lookup.set(c.id.toLowerCase(), c);
+        }
+      }
+      this.drawPile = [];
+      this.hand = [];
+      this.discardPile = [];
+      this.exhaustPile = [];
+      this.activePowers = [];
+      this.actionLog = [];
+      this.turnNumber = 0;
+      this.currentEnergy = 0;
+      this.totalDamageThisTurn = 0;
+      this.totalBlockThisTurn = 0;
+      this.cardsPlayedThisTurn = 0;
+      this.reshuffleCount = 0;
+      this.mulliganUsedThisTurn = false;
+      this.seed = 1n;
+      this._rng = new DeckRng(1n);
+      this._nextInstanceId = 1;
+    }
+
+    startEncounter(seed, autoStartFirstTurn = true) {
+      this.seed = BigInt(seed) & U64_MASK;
+      this._rng = new DeckRng(this.seed);
+      this._nextInstanceId = 1;
+
+      this.drawPile = [];
+      this.hand = [];
+      this.discardPile = [];
+      this.exhaustPile = [];
+      this.activePowers = [];
+      this.actionLog = [];
+
+      this.turnNumber = 0;
+      this.currentEnergy = 0;
+      this.totalDamageThisTurn = 0;
+      this.totalBlockThisTurn = 0;
+      this.cardsPlayedThisTurn = 0;
+      this.reshuffleCount = 0;
+      this.mulliganUsedThisTurn = false;
+
+      const innateList = [];
+      const normalList = [];
+      for (const def of this.cardDefinitions) {
+        const copies = Math.max(0, def.copiesInDeck | 0);
+        for (let c = 0; c < copies; c++) {
+          const inst = { instanceId: this._nextInstanceId++, definition: def, isTemporary: false };
+          if (hasKeyword(def, CardKeywords.Innate)) innateList.push(inst);
+          else normalList.push(inst);
+        }
+      }
+
+      this._rng.shuffle(normalList);
+      this._rng.shuffle(innateList);
+
+      this.drawPile = innateList.concat(normalList);
+      this.actionLog.push('Encounter started (seed=' + this.seed + ', deck=' + this.drawPile.length + ', innate=' + innateList.length + ')');
+
+      if (autoStartFirstTurn) {
+        this.startTurn();
+      }
+    }
+
+    startTurn() {
+      this.turnNumber++;
+      const baseEnergy = Math.max(0, this.rules.baseEnergyPerTurn | 0);
+      this.currentEnergy = this.rules.carryOverEnergy ? this.currentEnergy + baseEnergy : baseEnergy;
+      this.totalDamageThisTurn = 0;
+      this.totalBlockThisTurn = 0;
+      this.cardsPlayedThisTurn = 0;
+      this.mulliganUsedThisTurn = false;
+      this.actionLog.push('--- Turn ' + this.turnNumber + ' (Energy=' + this.currentEnergy + ') ---');
+      this.drawCards(Math.max(0, this.rules.startingHandSize | 0));
+    }
+
+    _ensureDrawPileNotEmpty() {
+      if (this.drawPile.length > 0) return true;
+      if (!this.rules.reshuffleDiscardOnEmpty || this.discardPile.length === 0) return false;
+      this.drawPile = this.discardPile.slice();
+      this.discardPile = [];
+      this._rng.shuffle(this.drawPile);
+      this.reshuffleCount++;
+      this.actionLog.push('Reshuffled ' + this.drawPile.length + ' cards from Discard -> Draw (#' + this.reshuffleCount + ')');
+      return this.drawPile.length > 0;
+    }
+
+    drawCards(count) {
+      let drawn = 0;
+      for (let i = 0; i < count; i++) {
+        if (this.hand.length >= this.rules.maxHandSize) {
+          if (this.rules.overdrawPolicy === 'BlockDraw') {
+            this.actionLog.push('Overdraw blocked (hand full)');
+            break;
+          }
+          if (!this._ensureDrawPileNotEmpty()) break;
+          const excess = this.drawPile.shift();
+          if (this.rules.overdrawPolicy === 'BurnExcess') {
+            this.exhaustPile.push(excess);
+            this.actionLog.push('Overdraw burned ' + excess.definition.name + ' -> Exhaust');
+          } else {
+            this.discardPile.push(excess);
+            this.actionLog.push('Overdraw discarded ' + excess.definition.name + ' -> Discard');
+          }
+          continue;
+        }
+        if (!this._ensureDrawPileNotEmpty()) break;
+        const card = this.drawPile.shift();
+        this.hand.push(card);
+        drawn++;
+        this.actionLog.push('Drew ' + card.definition.name + ' (#' + card.instanceId + ')');
+      }
+      return drawn;
+    }
+
+    canPlayCard(handIndex) {
+      if (handIndex < 0 || handIndex >= this.hand.length) return false;
+      const def = this.hand[handIndex].definition;
+      if (isUnplayable(def)) return false;
+      if (isXCost(def)) return this.currentEnergy >= 0;
+      return this.currentEnergy >= def.cost;
+    }
+
+    playCard(handIndex) {
+      if (handIndex < 0 || handIndex >= this.hand.length) {
+        return { success: false, message: 'Invalid hand index.' };
+      }
+      const inst = this.hand[handIndex];
+      const def = inst.definition;
+      if (!this.canPlayCard(handIndex)) {
+        return { success: false, cardId: def.id, message: isUnplayable(def) ? 'Card is unplayable.' : 'Not enough energy.' };
+      }
+
+      this.hand.splice(handIndex, 1);
+
+      let scale = 1;
+      let energySpent = 0;
+      if (isXCost(def)) {
+        scale = this.currentEnergy;
+        energySpent = this.currentEnergy;
+        this.currentEnergy = 0;
+      } else {
+        energySpent = Math.max(0, def.cost);
+        this.currentEnergy -= energySpent;
+      }
+
+      const dmg = Math.max(0, def.damage) * scale;
+      const blk = Math.max(0, def.block) * scale;
+      const toDraw = Math.max(0, def.drawOnPlay) * scale;
+
+      this.totalDamageThisTurn += dmg;
+      this.totalBlockThisTurn += blk;
+      this.cardsPlayedThisTurn++;
+
+      if (def.energyGainOnPlay !== 0) {
+        this.currentEnergy = Math.max(0, this.currentEnergy + def.energyGainOnPlay);
+      }
+
+      let exhausted = false;
+      let removedAsPower = false;
+      if (def.cardType === 'Power') {
+        this.activePowers.push(inst);
+        removedAsPower = true;
+      } else if (hasKeyword(def, CardKeywords.Exhaust)) {
+        this.exhaustPile.push(inst);
+        exhausted = true;
+      } else {
+        this.discardPile.push(inst);
+      }
+
+      let discarded = 0;
+      if (def.discardOnPlay > 0) {
+        const count = Math.min(def.discardOnPlay, this.hand.length);
+        for (let i = 0; i < count; i++) {
+          const dCard = this.hand.shift();
+          this.discardPile.push(dCard);
+          discarded++;
+          this.actionLog.push('Discarded ' + dCard.definition.name + ' (#' + dCard.instanceId + ')');
+        }
+      }
+
+      if (def.spawnTokenCardId) {
+        this.addTempCard(def.spawnTokenCardId, def.spawnTargetPile);
+      }
+
+      let actualDrawn = 0;
+      if (toDraw > 0) {
+        actualDrawn = this.drawCards(toDraw);
+      }
+
+      this.actionLog.push('Played ' + def.name + ' (cost=' + energySpent + ', dmg=' + dmg + ', blk=' + blk + ', draw=' + actualDrawn + ')');
+      return {
+        success: true,
+        message: 'Played',
+        cardId: def.id,
+        energySpent,
+        damageDealt: dmg,
+        blockGained: blk,
+        cardsDrawn: actualDrawn,
+        cardsDiscarded: discarded,
+        exhausted,
+        removedAsPower
+      };
+    }
+
+    endTurn() {
+      const retained = [];
+      for (const inst of this.hand) {
+        const def = inst.definition;
+        if (hasKeyword(def, CardKeywords.Ethereal)) {
+          this.exhaustPile.push(inst);
+          this.actionLog.push('Ethereal exhausted ' + def.name + ' (#' + inst.instanceId + ')');
+        } else if (hasKeyword(def, CardKeywords.Retain)) {
+          retained.push(inst);
+          this.actionLog.push('Retained ' + def.name + ' (#' + inst.instanceId + ')');
+        } else {
+          this.discardPile.push(inst);
+        }
+      }
+      this.hand = retained;
+      this.actionLog.push('Ended Turn ' + this.turnNumber + ' (Dmg=' + this.totalDamageThisTurn + ', Blk=' + this.totalBlockThisTurn + ', Retained=' + this.hand.length + ')');
+    }
+
+    scry(count, discardIndices) {
+      const actual = Math.min(Math.max(0, count | 0), this.drawPile.length);
+      const inspected = this.drawPile.slice(0, actual);
+      if (actual === 0 || !discardIndices || discardIndices.length === 0) {
+        this.actionLog.push('Scry(' + actual + '): kept all');
+        return inspected;
+      }
+      const toDiscard = new Set();
+      for (const idx of discardIndices) {
+        if (idx >= 0 && idx < actual) toDiscard.add(idx);
+      }
+      if (toDiscard.size === 0) {
+        this.actionLog.push('Scry(' + actual + '): kept all');
+        return inspected;
+      }
+      const kept = [];
+      let discardedCount = 0;
+      for (let i = 0; i < actual; i++) {
+        if (toDiscard.has(i)) {
+          this.discardPile.push(this.drawPile[i]);
+          discardedCount++;
+        } else {
+          kept.push(this.drawPile[i]);
+        }
+      }
+      this.drawPile.splice(0, actual, ...kept);
+      this.actionLog.push('Scry(' + actual + '): discarded ' + discardedCount + ', kept ' + kept.length);
+      return inspected;
+    }
+
+    mulligan(handIndices) {
+      if (!this.rules.mulliganAllowed || this.turnNumber !== 1 || this.mulliganUsedThisTurn || this.cardsPlayedThisTurn > 0) {
+        return false;
+      }
+      if (!handIndices || handIndices.length === 0) return false;
+      const idxSet = new Set();
+      for (const idx of handIndices) {
+        if (idx >= 0 && idx < this.hand.length) idxSet.add(idx);
+      }
+      if (idxSet.size === 0) return false;
+      const remaining = [];
+      const returned = [];
+      for (let i = 0; i < this.hand.length; i++) {
+        if (idxSet.has(i)) returned.push(this.hand[i]);
+        else remaining.push(this.hand[i]);
+      }
+      this.hand = remaining;
+      this.drawPile.push(...returned);
+      this._rng.shuffle(this.drawPile);
+      this.mulliganUsedThisTurn = true;
+      this.actionLog.push('Mulliganed ' + returned.length + ' card(s)');
+      this.drawCards(returned.length);
+      return true;
+    }
+
+    addTempCard(cardId, targetPile) {
+      if (!cardId) return null;
+      const def = this._lookup.get(cardId.toLowerCase());
+      if (!def) return null;
+      const inst = { instanceId: this._nextInstanceId++, definition: def, isTemporary: true };
+      if (targetPile === 'Hand') {
+        if (this.hand.length < this.rules.maxHandSize) this.hand.push(inst);
+        else if (this.rules.overdrawPolicy === 'BurnExcess') this.exhaustPile.push(inst);
+        else this.discardPile.push(inst);
+      } else if (targetPile === 'DrawTop') {
+        this.drawPile.unshift(inst);
+      } else if (targetPile === 'DrawRandom') {
+        const pos = this._rng.nextInt(this.drawPile.length + 1);
+        this.drawPile.splice(pos, 0, inst);
+      } else {
+        this.discardPile.push(inst);
+      }
+      this.actionLog.push('Spawned temp ' + def.name + ' (#' + inst.instanceId + ') -> ' + targetPile);
+      return inst;
+    }
+  }
+
+  function binomial(n, k) {
+    if (k < 0 || k > n) return 0.0;
+    if (k === 0 || k === n) return 1.0;
+    if (k > n - k) k = n - k;
+    let res = 1.0;
+    for (let i = 1; i <= k; i++) {
+      res = res * (n - k + i) / i;
+    }
+    return res;
+  }
+
+  function hypergeometricAtLeast(populationSize, totalSuccesses, draws, minSuccesses) {
+    if (minSuccesses <= 0) return 1.0;
+    if (populationSize <= 0 || totalSuccesses < minSuccesses || draws < minSuccesses) return 0.0;
+    if (draws >= populationSize) return totalSuccesses >= minSuccesses ? 1.0 : 0.0;
+    const denom = binomial(populationSize, draws);
+    if (denom <= 0.0) return 0.0;
+    const minX = Math.max(minSuccesses, draws - (populationSize - totalSuccesses));
+    const maxX = Math.min(totalSuccesses, draws);
+    let sum = 0.0;
+    for (let x = minX; x <= maxX; x++) {
+      sum += binomial(totalSuccesses, x) * binomial(populationSize - totalSuccesses, draws - x);
+    }
+    const prob = sum / denom;
+    return Math.max(0.0, Math.min(1.0, prob));
+  }
+
+  function calculateTurnOdds(cards, rules, cardId, turnNumber, minCopies = 1) {
+    if (!cards || !rules || !cardId || turnNumber <= 0) return 0.0;
+    let totalDeck = 0, totalInnate = 0, targetCopies = 0, targetInnate = false;
+    const cidLower = cardId.toLowerCase();
+    for (const c of cards) {
+      if (!c || c.copiesInDeck <= 0) continue;
+      totalDeck += c.copiesInDeck;
+      if (hasKeyword(c, CardKeywords.Innate)) totalInnate += c.copiesInDeck;
+      if ((c.id || '').toLowerCase() === cidLower) {
+        targetCopies += c.copiesInDeck;
+        if (hasKeyword(c, CardKeywords.Innate)) targetInnate = true;
+      }
+    }
+    if (targetCopies < minCopies || totalDeck <= 0) return 0.0;
+    const draws = turnNumber === 1
+      ? Math.min(totalDeck, Math.min(Math.max(0, rules.startingHandSize), Math.max(0, rules.maxHandSize)))
+      : Math.min(totalDeck, Math.max(0, rules.startingHandSize) * turnNumber);
+
+    if (targetInnate) {
+      return hypergeometricAtLeast(totalInnate, targetCopies, Math.min(draws, totalInnate), minCopies);
+    } else {
+      const remDraws = Math.max(0, draws - totalInnate);
+      const nonInnatePop = Math.max(0, totalDeck - totalInnate);
+      return hypergeometricAtLeast(nonInnatePop, targetCopies, remDraws, minCopies);
+    }
+  }
+
+  function buildManaCurve(cards) {
+    let c0 = 0, c1 = 0, c2 = 0, c3 = 0, c4p = 0, cx = 0, cu = 0;
+    for (const c of (cards || [])) {
+      if (!c || c.copiesInDeck <= 0) continue;
+      if (isUnplayable(c)) cu += c.copiesInDeck;
+      else if (isXCost(c)) cx += c.copiesInDeck;
+      else if (c.cost <= 0) c0 += c.copiesInDeck;
+      else if (c.cost === 1) c1 += c.copiesInDeck;
+      else if (c.cost === 2) c2 += c.copiesInDeck;
+      else if (c.cost === 3) c3 += c.copiesInDeck;
+      else c4p += c.copiesInDeck;
+    }
+    return [
+      { label: '0', count: c0 },
+      { label: '1', count: c1 },
+      { label: '2', count: c2 },
+      { label: '3', count: c3 },
+      { label: '4+', count: c4p },
+      { label: 'X', count: cx },
+      { label: 'Unp', count: cu }
+    ];
+  }
+
+  function chooseGreedyCardIndex(runner) {
+    let bestIdx = -1;
+    let bestScore = -2147483648;
+    for (let i = 0; i < runner.hand.length; i++) {
+      if (!runner.canPlayCard(i)) continue;
+      const def = runner.hand[i].definition;
+      if (isXCost(def) && runner.currentEnergy <= 0) continue;
+      const effCost = isXCost(def) ? runner.currentEnergy : def.cost;
+      const score = (def.energyGainOnPlay * 100) + (def.drawOnPlay * 40) + (effCost * 20) + def.damage + def.block;
+      if (score > bestScore) {
+        bestScore = score;
+        bestIdx = i;
+      }
+    }
+    return bestIdx;
+  }
+
+  function runMonteCarlo(cards, rules, trials = 1000, turnsPerTrial = 3, seed = 1337) {
+    const safeRules = cloneRules(rules);
+    const safeCards = (cards || []).map(cloneCard);
+    let totalDeckSize = 0;
+    for (const c of safeCards) totalDeckSize += Math.max(0, c.copiesInDeck | 0);
+
+    const actualTrials = Math.max(1, trials | 0);
+    const actualTurns = Math.max(1, turnsPerTrial | 0);
+    const baseSeed = BigInt(seed) & U64_MASK;
+
+    let brickCount = 0;
+    let totalPlayableTurn1 = 0;
+    let totalCardsPlayed = 0;
+    let totalEnergySpent = 0;
+    let totalEnergyWasted = 0;
+    let totalDamage = 0;
+    let totalBlock = 0;
+    let totalReshuffles = 0;
+
+    const seenTurn1 = new Map();
+    const seenTurn3 = new Map();
+    for (const c of safeCards) {
+      const k = (c.id || '').toLowerCase();
+      if (k && !seenTurn1.has(k)) {
+        seenTurn1.set(k, 0);
+        seenTurn3.set(k, 0);
+      }
+    }
+
+    for (let t = 0; t < actualTrials; t++) {
+      const trialSeen1 = new Set();
+      const trialSeen3 = new Set();
+      const runner = new DeckRunner(safeCards, safeRules);
+      runner.startEncounter(baseSeed + BigInt(t), false);
+
+      for (let turn = 1; turn <= actualTurns; turn++) {
+        runner.startTurn();
+        for (const inst of runner.hand) {
+          const cid = inst.definition.id.toLowerCase();
+          if (turn === 1) trialSeen1.add(cid);
+          if (turn <= 3) trialSeen3.add(cid);
+        }
+
+        if (turn === 1) {
+          let playableT1 = 0;
+          for (let h = 0; h < runner.hand.length; h++) {
+            if (runner.canPlayCard(h)) playableT1++;
+          }
+          totalPlayableTurn1 += playableT1;
+          if (playableT1 === 0) brickCount++;
+        }
+
+        let playsThisTurn = 0;
+        while (playsThisTurn < 20) {
+          const bestIdx = chooseGreedyCardIndex(runner);
+          if (bestIdx < 0) break;
+          const res = runner.playCard(bestIdx);
+          if (!res.success) break;
+          totalEnergySpent += res.energySpent;
+          playsThisTurn++;
+          for (const inst of runner.hand) {
+            const cid = inst.definition.id.toLowerCase();
+            if (turn === 1) trialSeen1.add(cid);
+            if (turn <= 3) trialSeen3.add(cid);
+          }
+        }
+
+        totalCardsPlayed += runner.cardsPlayedThisTurn;
+        totalEnergyWasted += runner.currentEnergy;
+        totalDamage += runner.totalDamageThisTurn;
+        totalBlock += runner.totalBlockThisTurn;
+        runner.endTurn();
+      }
+
+      totalReshuffles += runner.reshuffleCount;
+      for (const cid of trialSeen1) {
+        if (seenTurn1.has(cid)) seenTurn1.set(cid, seenTurn1.get(cid) + 1);
+      }
+      for (const cid of trialSeen3) {
+        if (seenTurn3.has(cid)) seenTurn3.set(cid, seenTurn3.get(cid) + 1);
+      }
+    }
+
+    const totalTurnCount = actualTrials * actualTurns;
+    const cardOdds = [];
+    for (const c of safeCards) {
+      if (c.copiesInDeck <= 0) continue;
+      const k = c.id.toLowerCase();
+      const s1 = seenTurn1.get(k) || 0;
+      const s3 = seenTurn3.get(k) || 0;
+      cardOdds.push({
+        cardId: c.id,
+        cardName: c.name,
+        copies: c.copiesInDeck,
+        isInnate: hasKeyword(c, CardKeywords.Innate),
+        turn1AtLeast1: roundHalfAway(calculateTurnOdds(safeCards, safeRules, c.id, 1, 1) * 100.0, 2),
+        turn1AtLeast2: roundHalfAway(calculateTurnOdds(safeCards, safeRules, c.id, 1, 2) * 100.0, 2),
+        turn3AtLeast1: roundHalfAway(calculateTurnOdds(safeCards, safeRules, c.id, 3, 1) * 100.0, 2),
+        turn3AtLeast2: roundHalfAway(calculateTurnOdds(safeCards, safeRules, c.id, 3, 2) * 100.0, 2),
+        monteCarloTurn1Seen: roundHalfAway((s1 / actualTrials) * 100.0, 2),
+        monteCarloTurn3Seen: roundHalfAway((s3 / actualTrials) * 100.0, 2)
+      });
+    }
+
+    return {
+      trials: actualTrials,
+      turnsPerTrial: actualTurns,
+      seed: baseSeed.toString(),
+      totalDeckSize,
+      turn1BrickRate: roundHalfAway((brickCount / actualTrials) * 100.0, 2),
+      avgPlayableCardsTurn1: roundHalfAway(totalPlayableTurn1 / actualTrials, 3),
+      avgCardsPlayedPerTurn: roundHalfAway(totalCardsPlayed / totalTurnCount, 3),
+      avgEnergySpentPerTurn: roundHalfAway(totalEnergySpent / totalTurnCount, 3),
+      avgEnergyWastedPerTurn: roundHalfAway(totalEnergyWasted / totalTurnCount, 3),
+      avgDamagePerTurn: roundHalfAway(totalDamage / totalTurnCount, 3),
+      avgBlockPerTurn: roundHalfAway(totalBlock / totalTurnCount, 3),
+      avgReshufflesPerTrial: roundHalfAway(totalReshuffles / actualTrials, 3),
+      manaCurve: buildManaCurve(safeCards),
+      cardOdds
+    };
+  }
+
+  function auditDeck(cards, rules) {
+    const r = cloneRules(rules);
+    const findings = [];
+    let errorCount = 0, warningCount = 0, infoCount = 0;
+    function add(code, severity, cardId, message) {
+      findings.push({ code, severity, cardId: cardId || '', message });
+      if (severity === 'Error') errorCount++;
+      else if (severity === 'Warning') warningCount++;
+      else infoCount++;
+    }
+
+    if (r.startingHandSize <= 0) {
+      add('INVALID_RULES', 'Error', '', 'Starting hand size must be >= 1 (got ' + r.startingHandSize + ').');
+    }
+    if (r.maxHandSize < r.startingHandSize || r.maxHandSize <= 0) {
+      add('INVALID_RULES', 'Error', '', 'Max hand size (' + r.maxHandSize + ') must be >= starting hand size (' + r.startingHandSize + ') and > 0.');
+    }
+    if (r.baseEnergyPerTurn < 0) {
+      add('INVALID_RULES', 'Error', '', 'Base energy per turn cannot be negative (got ' + r.baseEnergyPerTurn + ').');
+    }
+
+    if (!cards || cards.length === 0) {
+      add('EMPTY_DECK', 'Error', '', 'Deck contains no card definitions.');
+      return { findings, errorCount, warningCount, infoCount, passed: errorCount === 0 };
+    }
+
+    const seenIds = new Set();
+    const allIds = new Set();
+    for (const c of cards) {
+      if (c && c.id) allIds.add(c.id.toLowerCase());
+    }
+
+    let totalDeckCopies = 0, innateCopies = 0, unplayableCopies = 0;
+
+    for (let i = 0; i < cards.length; i++) {
+      const c = cards[i];
+      if (!c) continue;
+      const cid = (c.id || '').trim();
+      if (!cid) {
+        add('DUPLICATE_CARD_ID', 'Error', '', 'Card at index ' + i + ' (' + c.name + ') has an empty ID.');
+      } else if (seenIds.has(cid.toLowerCase())) {
+        add('DUPLICATE_CARD_ID', 'Error', c.id, "Duplicate card ID '" + c.id + "' detected.");
+      } else {
+        seenIds.add(cid.toLowerCase());
+      }
+
+      if (c.spawnTokenCardId && !allIds.has(c.spawnTokenCardId.toLowerCase())) {
+        add('BROKEN_TOKEN_REF', 'Error', c.id, "Card '" + c.name + "' spawns unknown token ID '" + c.spawnTokenCardId + "'.");
+      }
+
+      const copies = Math.max(0, c.copiesInDeck | 0);
+      totalDeckCopies += copies;
+      if (copies <= 0) continue;
+
+      if (hasKeyword(c, CardKeywords.Innate)) innateCopies += copies;
+      if (isUnplayable(c) || c.cardType === 'Curse') unplayableCopies += copies;
+
+      const recycles = !hasKeyword(c, CardKeywords.Exhaust) && c.cardType !== 'Power';
+      if (!isUnplayable(c) && !isXCost(c) && recycles && c.drawOnPlay >= 1) {
+        if (c.cost <= 0 || c.energyGainOnPlay >= c.cost) {
+          add('INFINITE_DRAW_LOOP', 'Error', c.id,
+            "Card '" + c.name + "' (cost=" + c.cost + ', energyGain=' + c.energyGainOnPlay + ', draw=' + c.drawOnPlay + ', non-Exhaust) can create an infinite draw loop.');
+        }
+      }
+
+      if (!isUnplayable(c) && !isXCost(c) && c.cost > r.baseEnergyPerTurn) {
+        add('UNPLAYABLE_COST_BRICK', 'Warning', c.id,
+          "Card '" + c.name + "' costs " + c.cost + ', which exceeds baseEnergyPerTurn (' + r.baseEnergyPerTurn + ').');
+      }
+    }
+
+    if (totalDeckCopies === 0) {
+      add('EMPTY_DECK', 'Error', '', 'Total cards in deck is 0 (all definitions have copiesInDeck = 0).');
+    }
+    if (r.startingHandSize > 0 && innateCopies > r.startingHandSize) {
+      add('INNATE_OVERFLOW', 'Warning', '',
+        'Innate overflow: ' + innateCopies + ' Innate copies exceed startingHandSize (' + r.startingHandSize + ').');
+    }
+    if (totalDeckCopies > 0) {
+      const brickRatio = unplayableCopies / totalDeckCopies;
+      if (brickRatio > 0.35) {
+        const pct = roundHalfAway(brickRatio * 100.0, 1).toFixed(1);
+        add('HIGH_BRICK_RATIO', 'Warning', '',
+          'High unplayable/curse ratio: ' + unplayableCopies + '/' + totalDeckCopies + ' (' + pct + '%) exceeds 35% threshold.');
+      }
+    }
+
+    return { findings, errorCount, warningCount, infoCount, passed: errorCount === 0 };
+  }
+
+  function jsonStr(s) {
+    return JSON.stringify(String(s ?? ''));
+  }
+
+  function exportJson(deckName, rules, cards) {
+    const r = cloneRules(rules);
+    const list = cards || [];
+    const lines = [];
+    lines.push('{');
+    lines.push('  "deckName": ' + jsonStr(deckName || 'Untitled Deck') + ',');
+    lines.push('  "rules": {');
+    lines.push('    "startingHandSize": ' + r.startingHandSize + ',');
+    lines.push('    "maxHandSize": ' + r.maxHandSize + ',');
+    lines.push('    "baseEnergyPerTurn": ' + r.baseEnergyPerTurn + ',');
+    lines.push('    "carryOverEnergy": ' + (r.carryOverEnergy ? 'true' : 'false') + ',');
+    lines.push('    "overdrawPolicy": ' + jsonStr(r.overdrawPolicy) + ',');
+    lines.push('    "mulliganAllowed": ' + (r.mulliganAllowed ? 'true' : 'false') + ',');
+    lines.push('    "reshuffleDiscardOnEmpty": ' + (r.reshuffleDiscardOnEmpty ? 'true' : 'false'));
+    lines.push('  },');
+    lines.push('  "cards": [');
+    for (let i = 0; i < list.length; i++) {
+      const c = list[i];
+      const tags = (c.tags || []).map(t => jsonStr(t)).join(', ');
+      lines.push('    {');
+      lines.push('      "id": ' + jsonStr(c.id || '') + ',');
+      lines.push('      "name": ' + jsonStr(c.name || '') + ',');
+      lines.push('      "cardType": ' + jsonStr(c.cardType || 'Attack') + ',');
+      lines.push('      "cost": ' + c.cost + ',');
+      lines.push('      "copiesInDeck": ' + c.copiesInDeck + ',');
+      lines.push('      "keywords": ' + (c.keywords | 0) + ',');
+      lines.push('      "drawOnPlay": ' + c.drawOnPlay + ',');
+      lines.push('      "discardOnPlay": ' + c.discardOnPlay + ',');
+      lines.push('      "energyGainOnPlay": ' + c.energyGainOnPlay + ',');
+      lines.push('      "damage": ' + c.damage + ',');
+      lines.push('      "block": ' + c.block + ',');
+      lines.push('      "spawnTokenCardId": ' + jsonStr(c.spawnTokenCardId || '') + ',');
+      lines.push('      "spawnTargetPile": ' + jsonStr(c.spawnTargetPile || 'Hand') + ',');
+      lines.push('      "tags": [' + tags + ']');
+      lines.push(i < list.length - 1 ? '    },' : '    }');
+    }
+    lines.push('  ]');
+    lines.push('}');
+    return lines.join('\n') + '\n';
+  }
+
+  function csvEscape(s) {
+    const str = String(s ?? '');
+    if (/[,"\n\r]/.test(str)) return '"' + str.replace(/"/g, '""') + '"';
+    return str;
+  }
+
+  function exportCsv(rules, cards) {
+    const r = cloneRules(rules);
+    const list = cards || [];
+    const lines = ['id,name,type,cost,copies,keywords,damage,block,draw,discard,energyGain,t1_exact_pct,t3_exact_pct'];
+    for (const c of list) {
+      const t1 = roundHalfAway(calculateTurnOdds(list, r, c.id, 1, 1) * 100.0, 2).toFixed(2);
+      const t3 = roundHalfAway(calculateTurnOdds(list, r, c.id, 3, 1) * 100.0, 2).toFixed(2);
+      lines.push([
+        csvEscape(c.id), csvEscape(c.name), c.cardType, c.cost, c.copiesInDeck,
+        c.keywords | 0, c.damage, c.block, c.drawOnPlay, c.discardOnPlay, c.energyGainOnPlay,
+        t1, t3
+      ].join(','));
+    }
+    return lines.join('\n') + '\n';
+  }
+
+  function exportCSharpSnippet(deckName, rules, cards) {
+    const r = cloneRules(rules);
+    const list = cards || [];
+    const lines = [
+      '// Generated by DeckForge Pro v1.0',
+      'using System.Collections.Generic;',
+      'using DeckForgePro;',
+      '',
+      'public static class CustomDeckPreset',
+      '{',
+      '    public static DeckPresetData Create()',
+      '    {',
+      '        return new DeckPresetData',
+      '        {',
+      '            Name = ' + jsonStr(deckName || 'Custom Deck') + ',',
+      '            Rules = new DeckRules',
+      '            {',
+      '                startingHandSize = ' + r.startingHandSize + ',',
+      '                maxHandSize = ' + r.maxHandSize + ',',
+      '                baseEnergyPerTurn = ' + r.baseEnergyPerTurn + ',',
+      '                carryOverEnergy = ' + (r.carryOverEnergy ? 'true' : 'false') + ',',
+      '                overdrawPolicy = OverdrawPolicy.' + r.overdrawPolicy + ',',
+      '                mulliganAllowed = ' + (r.mulliganAllowed ? 'true' : 'false') + ',',
+      '                reshuffleDiscardOnEmpty = ' + (r.reshuffleDiscardOnEmpty ? 'true' : 'false'),
+      '            },',
+      '            Cards = new List<CardDefinition>',
+      '            {'
+    ];
+    for (let i = 0; i < list.length; i++) {
+      const c = list[i];
+      const comma = i < list.length - 1 ? ',' : '';
+      lines.push('                new CardDefinition { id = ' + jsonStr(c.id || '') + ', name = ' + jsonStr(c.name || '') + ', cardType = CardType.' + c.cardType + ', cost = ' + c.cost + ', copiesInDeck = ' + c.copiesInDeck + ', keywords = (CardKeywords)' + (c.keywords | 0) + ', drawOnPlay = ' + c.drawOnPlay + ', discardOnPlay = ' + c.discardOnPlay + ', energyGainOnPlay = ' + c.energyGainOnPlay + ', damage = ' + c.damage + ', block = ' + c.block + ', spawnTokenCardId = ' + jsonStr(c.spawnTokenCardId || '') + ', spawnTargetPile = SpawnTargetPile.' + c.spawnTargetPile + ' }' + comma);
+    }
+    lines.push('            }');
+    lines.push('        };');
+    lines.push('    }');
+    lines.push('}');
+    return lines.join('\n') + '\n';
+  }
+
+  globalScope.DeckForgeEngine = {
+    CardKeywords,
+    DeckRng,
+    DeckRunner,
+    PRESETS,
+    getPreset,
+    cloneCard,
+    cloneRules,
+    isXCost,
+    isUnplayable,
+    hasKeyword,
+    binomial,
+    hypergeometricAtLeast,
+    calculateTurnOdds,
+    buildManaCurve,
+    runMonteCarlo,
+    auditDeck,
+    exportJson,
+    exportCsv,
+    exportCSharpSnippet
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* DeckForge Pro v1.0 - Interactive Playtest & Probability Studio UI */
+(function () {
+  'use strict';
+
+  const E = window.DeckForgeEngine;
+  const IS_LITE = Boolean(window.DECKFORGE_LITE);
+  const PRO_URL = 'https://wuyoung.gumroad.com/l/deckforge-pro';
+  const MAX_PRESETS = IS_LITE ? 3 : E.PRESETS.length;
+
+  let state = {
+    presetIndex: 0,
+    deckName: '',
+    rules: E.cloneRules({}),
+    cards: [],
+    seed: 1337,
+    trials: 1000,
+    runner: null,
+    simReport: null,
+    auditReport: null,
+    activeTab: 'table',
+    exportMode: 'json',
+    mulliganMode: false,
+    mulliganSelected: new Set(),
+    scryOpen: false,
+    scrySelected: new Set(),
+    editingCardIndex: -1
+  };
+
+  function el(id) { return document.getElementById(id); }
+
+  function escHtml(s) {
+    return String(s ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function loadPreset(idx) {
+    const safeIdx = Math.max(0, Math.min(MAX_PRESETS - 1, idx | 0));
+    const p = E.getPreset(safeIdx);
+    state.presetIndex = safeIdx;
+    state.deckName = p.name;
+    state.rules = p.rules;
+    state.cards = p.cards;
+    state.mulliganMode = false;
+    state.mulliganSelected.clear();
+    state.scryOpen = false;
+    state.scrySelected.clear();
+    state.editingCardIndex = -1;
+    syncRuleInputs();
+    recomputeAll(true);
+  }
+
+  function syncRuleInputs() {
+    el('inpDeckName').value = state.deckName;
+    el('inpStartHand').value = state.rules.startingHandSize;
+    el('inpMaxHand').value = state.rules.maxHandSize;
+    el('inpBaseEnergy').value = state.rules.baseEnergyPerTurn;
+    el('inpOverdraw').value = state.rules.overdrawPolicy;
+    el('inpCarryEnergy').checked = state.rules.carryOverEnergy;
+    el('inpMulligan').checked = state.rules.mulliganAllowed;
+    el('inpReshuffle').checked = state.rules.reshuffleDiscardOnEmpty;
+    el('inpSeed').value = state.seed;
+    el('inpTrials').value = state.trials;
+  }
+
+  function readRuleInputs() {
+    state.deckName = el('inpDeckName').value.trim() || 'Untitled Deck';
+    state.rules.startingHandSize = Math.max(1, parseInt(el('inpStartHand').value, 10) || 5);
+    state.rules.maxHandSize = Math.max(1, parseInt(el('inpMaxHand').value, 10) || 10);
+    state.rules.baseEnergyPerTurn = Math.max(0, parseInt(el('inpBaseEnergy').value, 10) || 0);
+    state.rules.overdrawPolicy = el('inpOverdraw').value;
+    state.rules.carryOverEnergy = el('inpCarryEnergy').checked;
+    state.rules.mulliganAllowed = el('inpMulligan').checked;
+    state.rules.reshuffleDiscardOnEmpty = el('inpReshuffle').checked;
+    state.seed = Math.max(0, parseInt(el('inpSeed').value, 10) || 1337);
+    state.trials = Math.max(50, Math.min(5000, parseInt(el('inpTrials').value, 10) || 1000));
+  }
+
+  function recomputeAll(resetRunner) {
+    state.simReport = E.runMonteCarlo(state.cards, state.rules, state.trials, 3, state.seed);
+    state.auditReport = E.auditDeck(state.cards, state.rules);
+    if (resetRunner || !state.runner) {
+      state.runner = new E.DeckRunner(state.cards, state.rules);
+      state.runner.startEncounter(state.seed);
+    }
+    renderAll();
+  }
+
+  function renderAll() {
+    renderSidebarRoster();
+    renderTable();
+    renderOddsTab();
+    renderAuditorTab();
+    renderExportTab();
+    updateBadges();
+  }
+
+  function updateBadges() {
+    const a = state.auditReport;
+    const badge = el('auditTabBadge');
+    if (badge) {
+      const total = a.errorCount + a.warningCount;
+      badge.textContent = total === 0 ? 'PASS' : (a.errorCount > 0 ? a.errorCount + ' ERR' : a.warningCount + ' WARN');
+      badge.style.color = a.errorCount > 0 ? '#fb7185' : (a.warningCount > 0 ? '#fbbf24' : '#34d399');
+    }
+  }
+
+  function renderSidebarRoster() {
+    const wrap = el('cardRosterList');
+    const totalCopies = state.cards.reduce((s, c) => s + Math.max(0, c.copiesInDeck | 0), 0);
+    el('deckCountLbl').textContent = totalCopies + ' cards (' + state.cards.length + ' defs)';
+
+    let html = '';
+    for (let i = 0; i < state.cards.length; i++) {
+      const c = state.cards[i];
+      const costLbl = c.cost === -1 ? 'X' : (c.cost === -2 ? '-' : String(c.cost));
+      html += '<div class="deck-list-item">' +
+        '<div><strong>[' + escHtml(costLbl) + '] ' + escHtml(c.name) + '</strong> <span style="color:var(--muted)">x' + c.copiesInDeck + '</span></div>' +
+        '<div style="display:flex;gap:4px;">' +
+        (IS_LITE ? '' : '<button class="btn" data-edit-card="' + i + '">Edit</button><button class="btn btn-danger" data-del-card="' + i + '">&times;</button>') +
+        '</div></div>';
+    }
+    wrap.innerHTML = html;
+
+    if (!IS_LITE) {
+      wrap.querySelectorAll('[data-edit-card]').forEach(btn => {
+        btn.addEventListener('click', () => openCardEditor(parseInt(btn.getAttribute('data-edit-card'), 10)));
+      });
+      wrap.querySelectorAll('[data-del-card]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = parseInt(btn.getAttribute('data-del-card'), 10);
+          state.cards.splice(idx, 1);
+          recomputeAll(true);
+        });
+      });
+    }
+  }
+
+  function renderTable() {
+    const r = state.runner;
+    el('hudEnergy').textContent = String(r.currentEnergy);
+    el('hudTurn').textContent = String(r.turnNumber);
+    el('hudDmg').textContent = String(r.totalDamageThisTurn);
+    el('hudBlk').textContent = String(r.totalBlockThisTurn);
+    el('hudPlayed').textContent = String(r.cardsPlayedThisTurn);
+
+    el('pileDraw').textContent = String(r.drawPile.length);
+    el('pileHand').textContent = String(r.hand.length) + '/' + state.rules.maxHandSize;
+    el('pileDiscard').textContent = String(r.discardPile.length);
+    el('pileExhaust').textContent = String(r.exhaustPile.length);
+    el('pilePowers').textContent = String(r.activePowers.length);
+    el('pileReshuffles').textContent = String(r.reshuffleCount);
+
+    const canMull = state.rules.mulliganAllowed && r.turnNumber === 1 && !r.mulliganUsedThisTurn && r.cardsPlayedThisTurn === 0;
+    const btnMull = el('btnMulligan');
+    btnMull.disabled = !canMull;
+    btnMull.textContent = state.mulliganMode ? 'Confirm Mulligan (' + state.mulliganSelected.size + ')' : 'Mulligan';
+
+    const handZone = el('handZone');
+    if (r.hand.length === 0) {
+      handZone.innerHTML = '<div style="color:var(--muted);padding:32px 12px;">Hand is empty. Click <strong>End Turn</strong> to draw a fresh hand.</div>';
+    } else {
+      let html = '';
+      for (let i = 0; i < r.hand.length; i++) {
+        const inst = r.hand[i];
+        const d = inst.definition;
+        const playable = r.canPlayCard(i);
+        const selMull = state.mulliganMode && state.mulliganSelected.has(i);
+        const costText = d.cost === -1 ? 'X' : (d.cost === -2 ? '—' : String(d.cost));
+        const costCls = d.cost === -1 ? 'cost-x' : (d.cost === -2 ? 'cost-unp' : '');
+
+        const effects = [];
+        if (d.damage > 0) effects.push('Deal ' + d.damage + (d.cost === -1 ? ' &times; X' : '') + ' DMG');
+        if (d.block > 0) effects.push('Gain ' + d.block + (d.cost === -1 ? ' &times; X' : '') + ' Block');
+        if (d.drawOnPlay > 0) effects.push('Draw ' + d.drawOnPlay + (d.cost === -1 ? ' &times; X' : ''));
+        if (d.discardOnPlay > 0) effects.push('Discard ' + d.discardOnPlay);
+        if (d.energyGainOnPlay > 0) effects.push('Gain +' + d.energyGainOnPlay + ' Energy');
+        if (d.spawnTokenCardId) effects.push('Spawn ' + escHtml(d.spawnTokenCardId));
+        if (effects.length === 0) effects.push(d.cardType === 'Power' ? 'Active Power buff' : (E.isUnplayable(d) ? 'Unplayable card' : 'Utility effect'));
+
+        const kws = [];
+        if (E.hasKeyword(d, E.CardKeywords.Innate)) kws.push('<span class="kw-tag kw-innate">INNATE</span>');
+        if (E.hasKeyword(d, E.CardKeywords.Retain)) kws.push('<span class="kw-tag kw-retain">RETAIN</span>');
+        if (E.hasKeyword(d, E.CardKeywords.Ethereal)) kws.push('<span class="kw-tag kw-ethereal">ETHEREAL</span>');
+        if (E.hasKeyword(d, E.CardKeywords.Exhaust)) kws.push('<span class="kw-tag kw-exhaust">EXHAUST</span>');
+        if (E.isXCost(d)) kws.push('<span class="kw-tag kw-ethereal">X-COST</span>');
+        if (E.isUnplayable(d)) kws.push('<span class="kw-tag">UNPLAYABLE</span>');
+
+        const cls = 'game-card type-' + escHtml(d.cardType) +
+          (state.mulliganMode ? ' playable' : (playable ? ' playable' : ' unplayable')) +
+          (selMull ? ' selected-mulligan' : '');
+
+        html += '<div class="' + cls + '" data-hand-idx="' + i + '">' +
+          '<div class="card-head"><div><div class="card-title">' + escHtml(d.name) + '</div><div class="card-type-lbl">' + escHtml(d.cardType) + '</div></div>' +
+          '<div class="card-cost ' + costCls + '">' + escHtml(costText) + '</div></div>' +
+          '<div class="card-effects">' + effects.map(x => '<div>' + x + '</div>').join('') + '</div>' +
+          '<div class="kw-row">' + kws.join('') + '</div>' +
+          '</div>';
+      }
+      handZone.innerHTML = html;
+
+      handZone.querySelectorAll('[data-hand-idx]').forEach(cardEl => {
+        cardEl.addEventListener('click', () => {
+          const idx = parseInt(cardEl.getAttribute('data-hand-idx'), 10);
+          if (state.mulliganMode) {
+            if (state.mulliganSelected.has(idx)) state.mulliganSelected.delete(idx);
+            else state.mulliganSelected.add(idx);
+            renderTable();
+          } else if (state.runner.canPlayCard(idx)) {
+            state.runner.playCard(idx);
+            renderTable();
+          }
+        });
+      });
+    }
+
+    // Scry drawer
+    const scryDrawer = el('scryDrawer');
+    if (state.scryOpen) {
+      scryDrawer.classList.add('open');
+      const top = r.drawPile.slice(0, 3);
+      if (top.length === 0) {
+        el('scryCards').innerHTML = '<div style="color:var(--muted)">Draw pile is empty.</div>';
+      } else {
+        let shtml = '';
+        for (let i = 0; i < top.length; i++) {
+          const sel = state.scrySelected.has(i);
+          shtml += '<button class="btn ' + (sel ? 'btn-danger' : '') + '" data-scry-idx="' + i + '">' +
+            (sel ? '[DISCARD] ' : '[KEEP] ') + escHtml(top[i].definition.name) + '</button>';
+        }
+        el('scryCards').innerHTML = shtml;
+        el('scryCards').querySelectorAll('[data-scry-idx]').forEach(b => {
+          b.addEventListener('click', () => {
+            const idx = parseInt(b.getAttribute('data-scry-idx'), 10);
+            if (state.scrySelected.has(idx)) state.scrySelected.delete(idx);
+            else state.scrySelected.add(idx);
+            renderTable();
+          });
+        });
+      }
+    } else {
+      scryDrawer.classList.remove('open');
+    }
+
+    // Action log
+    const logEl = el('actionLogBox');
+    logEl.innerHTML = r.actionLog.slice(-30).map(l => '<div>' + escHtml(l) + '</div>').join('');
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  function renderOddsTab() {
+    const m = state.simReport;
+    el('kpiDeckSize').textContent = String(m.totalDeckSize);
+    el('kpiBrickRate').textContent = m.turn1BrickRate.toFixed(2) + '%';
+    el('kpiBrickRate').style.color = m.turn1BrickRate > 10 ? '#fb7185' : (m.turn1BrickRate > 0 ? '#fbbf24' : '#34d399');
+    el('kpiPlayableT1').textContent = m.avgPlayableCardsTurn1.toFixed(2);
+    el('kpiEnergySpent').textContent = m.avgEnergySpentPerTurn.toFixed(2);
+    el('kpiEnergyWasted').textContent = m.avgEnergyWastedPerTurn.toFixed(2);
+    el('kpiAvgDmg').textContent = m.avgDamagePerTurn.toFixed(1);
+    el('kpiAvgBlk').textContent = m.avgBlockPerTurn.toFixed(1);
+    el('kpiReshuffles').textContent = m.avgReshufflesPerTrial.toFixed(2);
+
+    const tbody = el('oddsTableBody');
+    let rows = '';
+    for (const o of m.cardOdds) {
+      rows += '<tr>' +
+        '<td><strong>' + escHtml(o.cardName) + '</strong>' + (o.isInnate ? ' <span class="kw-tag kw-innate">INNATE</span>' : '') + '</td>' +
+        '<td>' + o.copies + '</td>' +
+        '<td>' + o.turn1AtLeast1.toFixed(2) + '%</td>' +
+        '<td>' + o.turn1AtLeast2.toFixed(2) + '%</td>' +
+        '<td>' + o.turn3AtLeast1.toFixed(2) + '%</td>' +
+        '<td>' + o.monteCarloTurn1Seen.toFixed(2) + '%</td>' +
+        '<td>' + o.monteCarloTurn3Seen.toFixed(2) + '%</td>' +
+        '</tr>';
+    }
+    tbody.innerHTML = rows || '<tr><td colspan="7" style="color:var(--muted)">No cards in deck.</td></tr>';
+
+    drawCharts();
+  }
+
+  function drawCharts() {
+    const m = state.simReport;
+    // 1. Mana Curve + Turn-1/Turn-3 Odds Chart
+    const canvas = el('oddsCanvas');
+    if (canvas && canvas.getContext) {
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#0a111b';
+      ctx.fillRect(0, 0, W, H);
+
+      // Left half: Mana Curve Histogram
+      const leftW = Math.floor(W * 0.44);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = 'bold 13px -apple-system, sans-serif';
+      ctx.fillText('Mana Curve (Card Copies)', 14, 22);
+
+      const buckets = m.manaCurve || [];
+      const maxCount = Math.max(1, ...buckets.map(b => b.count));
+      const barAreaW = leftW - 36;
+      const barW = Math.floor(barAreaW / Math.max(1, buckets.length)) - 8;
+      const baseY = H - 32;
+      const maxBarH = H - 72;
+
+      for (let i = 0; i < buckets.length; i++) {
+        const b = buckets[i];
+        const x = 18 + i * (barW + 8);
+        const h = Math.round((b.count / maxCount) * maxBarH);
+        const y = baseY - h;
+        ctx.fillStyle = b.label === 'Unp' ? '#64748b' : (b.label === 'X' ? '#a855f7' : '#10b981');
+        ctx.fillRect(x, y, barW, h);
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '11px -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(b.label, x + barW / 2, baseY + 15);
+        if (b.count > 0) {
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillText(String(b.count), x + barW / 2, y - 5);
+        }
+      }
+      ctx.textAlign = 'left';
+
+      // Divider
+      ctx.strokeStyle = '#1e2d40';
+      ctx.beginPath(); ctx.moveTo(leftW, 12); ctx.lineTo(leftW, H - 12); ctx.stroke();
+
+      // Right half: Exact Turn-1 vs Turn-3 Draw Odds bars (top 6 cards)
+      const rx = leftW + 16;
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = 'bold 13px -apple-system, sans-serif';
+      ctx.fillText('Exact Draw Odds (T1 Cyan / T3 Emerald)', rx, 22);
+
+      const topCards = (m.cardOdds || []).slice(0, 6);
+      const rowH = Math.floor((H - 46) / Math.max(1, topCards.length));
+      const maxBarW = W - rx - 140;
+
+      for (let i = 0; i < topCards.length; i++) {
+        const o = topCards[i];
+        const y = 38 + i * rowH;
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '11px -apple-system, sans-serif';
+        const nm = o.cardName.length > 14 ? o.cardName.slice(0, 13) + '…' : o.cardName;
+        ctx.fillText(nm, rx, y + 12);
+
+        const bx = rx + 98;
+        const w1 = Math.round((o.turn1AtLeast1 / 100) * maxBarW);
+        const w3 = Math.round((o.turn3AtLeast1 / 100) * maxBarW);
+        ctx.fillStyle = '#132030';
+        ctx.fillRect(bx, y + 1, maxBarW, 8);
+        ctx.fillRect(bx, y + 11, maxBarW, 8);
+        ctx.fillStyle = '#06b6d4';
+        ctx.fillRect(bx, y + 1, w1, 8);
+        ctx.fillStyle = '#10b981';
+        ctx.fillRect(bx, y + 11, w3, 8);
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '10px monospace';
+        ctx.fillText(o.turn1AtLeast1.toFixed(0) + '%', bx + maxBarW + 6, y + 9);
+      }
+    }
+
+    // 2. Monte Carlo Brick-Rate & Energy Efficiency Gauge
+    const gCanvas = el('gaugeCanvas');
+    if (gCanvas && gCanvas.getContext) {
+      const ctx = gCanvas.getContext('2d');
+      const W = gCanvas.width, H = gCanvas.height;
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#0a111b';
+      ctx.fillRect(0, 0, W, H);
+
+      const effDenom = Math.max(0.01, m.avgEnergySpentPerTurn + m.avgEnergyWastedPerTurn);
+      const effPct = Math.min(100, Math.max(0, (m.avgEnergySpentPerTurn / effDenom) * 100));
+      const consistencyPct = Math.max(0, 100 - m.turn1BrickRate);
+
+      drawArcGauge(ctx, Math.floor(W * 0.27), Math.floor(H * 0.62), 54, consistencyPct, 'Turn-1 Playable', consistencyPct >= 90 ? '#10b981' : '#f59e0b');
+      drawArcGauge(ctx, Math.floor(W * 0.73), Math.floor(H * 0.62), 54, effPct, 'Energy Efficiency', effPct >= 75 ? '#06b6d4' : '#f59e0b');
+    }
+  }
+
+  function drawArcGauge(ctx, cx, cy, r, pct, label, color) {
+    ctx.lineWidth = 11;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#1e2d40';
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, Math.PI, Math.PI * 2, false);
+    ctx.stroke();
+
+    ctx.strokeStyle = color;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, Math.PI, Math.PI + (Math.PI * (pct / 100)), false);
+    ctx.stroke();
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 18px -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(pct.toFixed(1) + '%', cx, cy - 8);
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '11px -apple-system, sans-serif';
+    ctx.fillText(label, cx, cy + 16);
+    ctx.textAlign = 'left';
+  }
+
+  function renderAuditorTab() {
+    const a = state.auditReport;
+    el('auditSummary').innerHTML = a.passed && a.warningCount === 0
+      ? '<span style="color:#34d399;font-weight:700;">ALL CHECKS PASSED</span> — 0 errors, 0 warnings. Deck rules and loop safety are clean.'
+      : '<span style="color:' + (a.errorCount > 0 ? '#fb7185' : '#fbbf24') + ';font-weight:700;">' +
+        a.errorCount + ' Error(s), ' + a.warningCount + ' Warning(s)</span> — review balance & integrity diagnostics below.';
+
+    const list = el('auditFindingsList');
+    if (a.findings.length === 0) {
+      list.innerHTML = '<div class="audit-item sev-Info"><span class="audit-code">CLEAN</span><div>No infinite draw loops, unplayable cost bricks, innate overflows, broken token references, or rule violations detected.</div></div>';
+      return;
+    }
+    list.innerHTML = a.findings.map(f =>
+      '<div class="audit-item sev-' + escHtml(f.severity) + '">' +
+      '<span class="audit-code">' + escHtml(f.code) + '</span>' +
+      '<div><strong>' + escHtml(f.severity) + '</strong>' + (f.cardId ? ' [' + escHtml(f.cardId) + ']' : '') + ': ' + escHtml(f.message) + '</div>' +
+      '</div>'
+    ).join('');
+  }
+
+  function renderExportTab() {
+    let text = '';
+    if (state.exportMode === 'json') text = E.exportJson(state.deckName, state.rules, state.cards);
+    else if (state.exportMode === 'csv') text = E.exportCsv(state.rules, state.cards);
+    else text = E.exportCSharpSnippet(state.deckName, state.rules, state.cards);
+
+    if (IS_LITE) {
+      const lines = text.split('\n');
+      const preview = lines.slice(0, 14).join('\n') + '\n// ... [Lite Preview — Upgrade to DeckForge Pro for full JSON/CSV/C# export & Unity package]';
+      el('exportArea').value = preview;
+    } else {
+      el('exportArea').value = text;
+    }
+  }
+
+  function openCardEditor(index) {
+    if (IS_LITE) return;
+    state.editingCardIndex = index;
+    const c = index >= 0 ? state.cards[index] : E.cloneCard({
+      id: 'custom_' + (state.cards.length + 1),
+      name: 'New Card',
+      cardType: 'Attack',
+      cost: 1,
+      copiesInDeck: 2,
+      damage: 7
+    });
+    el('edCardBox').style.display = 'block';
+    el('edId').value = c.id;
+    el('edName').value = c.name;
+    el('edType').value = c.cardType;
+    el('edCost').value = c.cost;
+    el('edCopies').value = c.copiesInDeck;
+    el('edDmg').value = c.damage;
+    el('edBlk').value = c.block;
+    el('edDraw').value = c.drawOnPlay;
+    el('edDisc').value = c.discardOnPlay;
+    el('edEGain').value = c.energyGainOnPlay;
+    el('edToken').value = c.spawnTokenCardId || '';
+    el('edKwInnate').checked = E.hasKeyword(c, E.CardKeywords.Innate);
+    el('edKwRetain').checked = E.hasKeyword(c, E.CardKeywords.Retain);
+    el('edKwEthereal').checked = E.hasKeyword(c, E.CardKeywords.Ethereal);
+    el('edKwExhaust').checked = E.hasKeyword(c, E.CardKeywords.Exhaust);
+    el('edKwUnplayable').checked = E.hasKeyword(c, E.CardKeywords.Unplayable);
+  }
+
+  function saveCardEditor() {
+    if (IS_LITE) return;
+    let kw = 0;
+    if (el('edKwInnate').checked) kw |= E.CardKeywords.Innate;
+    if (el('edKwRetain').checked) kw |= E.CardKeywords.Retain;
+    if (el('edKwEthereal').checked) kw |= E.CardKeywords.Ethereal;
+    if (el('edKwExhaust').checked) kw |= E.CardKeywords.Exhaust;
+    if (el('edKwUnplayable').checked) kw |= E.CardKeywords.Unplayable;
+
+    const card = E.cloneCard({
+      id: el('edId').value.trim() || ('card_' + (state.cards.length + 1)),
+      name: el('edName').value.trim() || 'Card',
+      cardType: el('edType').value,
+      cost: parseInt(el('edCost').value, 10) || 0,
+      copiesInDeck: Math.max(0, parseInt(el('edCopies').value, 10) || 0),
+      keywords: kw,
+      damage: Math.max(0, parseInt(el('edDmg').value, 10) || 0),
+      block: Math.max(0, parseInt(el('edBlk').value, 10) || 0),
+      drawOnPlay: Math.max(0, parseInt(el('edDraw').value, 10) || 0),
+      discardOnPlay: Math.max(0, parseInt(el('edDisc').value, 10) || 0),
+      energyGainOnPlay: parseInt(el('edEGain').value, 10) || 0,
+      spawnTokenCardId: el('edToken').value.trim(),
+      spawnTargetPile: 'Hand',
+      tags: []
+    });
+
+    if (state.editingCardIndex >= 0 && state.editingCardIndex < state.cards.length) {
+      state.cards[state.editingCardIndex] = card;
+    } else {
+      state.cards.push(card);
+    }
+    el('edCardBox').style.display = 'none';
+    recomputeAll(true);
+  }
+
+  function init() {
+    // Populate preset selector
+    const sel = el('selPreset');
+    let opts = '';
+    for (let i = 0; i < MAX_PRESETS; i++) {
+      opts += '<option value="' + i + '">' + escHtml(E.PRESETS[i].name) + '</option>';
+    }
+    if (IS_LITE) {
+      for (let i = MAX_PRESETS; i < E.PRESETS.length; i++) {
+        opts += '<option value="locked" disabled>' + escHtml(E.PRESETS[i].name) + ' (Pro)</option>';
+      }
+    }
+    sel.innerHTML = opts;
+    sel.addEventListener('change', () => {
+      if (sel.value !== 'locked') loadPreset(parseInt(sel.value, 10));
+    });
+
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.activeTab = btn.getAttribute('data-tab');
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + state.activeTab));
+        if (state.activeTab === 'odds') drawCharts();
+      });
+    });
+
+    // Rule inputs
+    ['inpDeckName', 'inpStartHand', 'inpMaxHand', 'inpBaseEnergy', 'inpOverdraw', 'inpCarryEnergy', 'inpMulligan', 'inpReshuffle', 'inpSeed', 'inpTrials'].forEach(id => {
+      el(id).addEventListener('change', () => { readRuleInputs(); recomputeAll(true); });
+    });
+
+    // Table controls
+    el('btnEndTurn').addEventListener('click', () => {
+      state.mulliganMode = false;
+      state.mulliganSelected.clear();
+      state.scryOpen = false;
+      state.runner.endTurn();
+      state.runner.startTurn();
+      renderTable();
+    });
+
+    el('btnResetSeed').addEventListener('click', () => {
+      readRuleInputs();
+      state.mulliganMode = false;
+      state.mulliganSelected.clear();
+      state.scryOpen = false;
+      state.runner = new E.DeckRunner(state.cards, state.rules);
+      state.runner.startEncounter(state.seed);
+      renderTable();
+    });
+
+    el('btnNextSeed').addEventListener('click', () => {
+      state.seed = (state.seed + 1) >>> 0;
+      el('inpSeed').value = state.seed;
+      recomputeAll(true);
+    });
+
+    el('btnMulligan').addEventListener('click', () => {
+      if (!state.mulliganMode) {
+        state.mulliganMode = true;
+        state.mulliganSelected.clear();
+        renderTable();
+      } else {
+        if (state.mulliganSelected.size > 0) {
+          state.runner.mulligan(Array.from(state.mulliganSelected));
+        }
+        state.mulliganMode = false;
+        state.mulliganSelected.clear();
+        renderTable();
+      }
+    });
+
+    el('btnScry').addEventListener('click', () => {
+      state.scryOpen = !state.scryOpen;
+      state.scrySelected.clear();
+      renderTable();
+    });
+
+    el('btnConfirmScry').addEventListener('click', () => {
+      state.runner.scry(3, Array.from(state.scrySelected));
+      state.scryOpen = false;
+      state.scrySelected.clear();
+      renderTable();
+    });
+
+    el('btnCancelScry').addEventListener('click', () => {
+      state.scryOpen = false;
+      state.scrySelected.clear();
+      renderTable();
+    });
+
+    // Card editor (Pro)
+    if (!IS_LITE) {
+      el('btnAddCard').addEventListener('click', () => openCardEditor(-1));
+      el('btnSaveCard').addEventListener('click', saveCardEditor);
+      el('btnCancelCard').addEventListener('click', () => { el('edCardBox').style.display = 'none'; });
+    }
+
+    // Export controls
+    document.querySelectorAll('[data-exp-mode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.exportMode = btn.getAttribute('data-exp-mode');
+        document.querySelectorAll('[data-exp-mode]').forEach(b => b.classList.toggle('btn-primary', b === btn));
+        renderExportTab();
+      });
+    });
+
+    if (!IS_LITE) {
+      el('btnCopyExport').addEventListener('click', () => {
+        const txt = el('exportArea').value;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).catch(() => {});
+        }
+        el('exportStatus').textContent = 'Copied to clipboard!';
+        setTimeout(() => { el('exportStatus').textContent = ''; }, 2000);
+      });
+
+      el('btnDownloadExport').addEventListener('click', () => {
+        const txt = el('exportArea').value;
+        const ext = state.exportMode === 'json' ? 'json' : (state.exportMode === 'csv' ? 'csv' : 'cs');
+        const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'deckforge_export.' + ext;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      });
+    }
+
+    loadPreset(0);
+    window.DeckForgeUI = { loadPreset, getState: () => state, recomputeAll };
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+})();
+
+</script>
+</body>
+</html>
